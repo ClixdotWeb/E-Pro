@@ -33,9 +33,6 @@ import type { DesignPage } from "@/lib/designs";
  * we cut - Samsung ships forty phones a year and Apple ships four,
  * so counting models buries Apple at eighth.
  *
- * And a Samsung has 235 models. A bare dropdown of 235 is a scroll,
- * so there is a filter above it.
- *
  * The coverages arrive from the server when the device is chosen: a
  * design cut for phones has 1,033 devices and 2,400 options behind
  * it, all of it to show three lines. Ones we cannot sell are shown
@@ -66,7 +63,6 @@ export function DesignConfigurator({
   const [brandSlug, setBrandSlug] = useState<string | null>(
     brandChoices.length === 1 ? brandChoices[0].slug : null,
   );
-  const [modelQuery, setModelQuery] = useState("");
   const [modelId, setModelId] = useState("");
   const [chosenDevice, setChosenDevice] = useState<DeviceCoverages | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
@@ -89,15 +85,6 @@ export function DesignConfigurator({
   // skin and its single option is taken for the customer.
   const asksCoverage = chosenDevice?.optionLabel === "Coverage";
 
-  const models = useMemo(() => {
-    if (!brand) return [];
-    const q = modelQuery.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (!q) return brand.models;
-    return brand.models.filter((m) =>
-      m.name.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q),
-    );
-  }, [brand, modelQuery]);
-
   const chosen =
     chosenDevice?.options.find((o) => o.variantId === variantId) ?? null;
 
@@ -117,7 +104,6 @@ export function DesignConfigurator({
   function pickBrand(slug: string) {
     setBrandSlug(slug);
     setModelId("");
-    setModelQuery("");
     setChosenDevice(null);
     setVariantId(null);
     setResult(null);
@@ -279,37 +265,33 @@ export function DesignConfigurator({
             chosenDevice?.deviceName ?? (brand ? "None selected" : undefined)
           }
         >
-          {brand && brand.models.length > 12 && (
-            <input
-              value={modelQuery}
-              onChange={(e) => setModelQuery(e.target.value)}
-              placeholder={`Search ${brand.models.length} ${brand.name} models`}
-              aria-label={`Search ${brand.name} models`}
-              autoComplete="off"
-              className="mt-3 h-11 w-full rounded-[var(--r-sm)] border border-hairline bg-surface-1 px-4 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
+          {brand?.category === "phone" ? (
+            <ModelSearch
+              key={brand.slug}
+              brandName={brand.name}
+              models={brand.models}
+              onPick={pickModel}
             />
-          )}
-
+          ) : (
           <select
             value={modelId}
             disabled={!brand}
             onChange={(e) => pickModel(e.target.value)}
             aria-label="Device model"
-            className="mt-2.5 h-12 w-full rounded-[var(--r-sm)] border border-hairline bg-surface-1 px-4 text-[14px] text-text-hi focus:border-accent focus:outline-none disabled:opacity-50"
+            className="mt-3 h-12 w-full rounded-[var(--r-sm)] border border-hairline bg-surface-1 px-4 text-[14px] text-text-hi focus:border-accent focus:outline-none disabled:opacity-50"
           >
             <option value="">
               {!brand
                 ? "Pick a brand first"
-                : models.length === 0
-                  ? `No ${brand.name} model matches that`
-                  : `Select your ${brand.name} model…`}
+                : `Select your ${brand.name} model…`}
             </option>
-            {models.map((m) => (
+            {(brand?.models ?? []).map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
           </select>
+          )}
 
           {loadingDevice && (
             <p className="mt-2 text-[12px] text-text-low">
@@ -487,6 +469,107 @@ const COVERAGE_BLURB: Record<string, string> = {
   "Back With Sides": "Rear panel + frame",
   "Back Only": "Back panel only",
 };
+
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Phones only: a brand can have 235 models, so it filters as you type. */
+function ModelSearch({
+  brandName,
+  models,
+  onPick,
+}: {
+  brandName: string;
+  models: { id: string; name: string }[];
+  onPick: (id: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+
+  const words = query.toLowerCase().split(/\s+/).map(squash).filter(Boolean);
+  const matches = words.length
+    ? models.filter((m) => words.every((w) => squash(m.name).includes(w)))
+    : models;
+
+  function choose(m: { id: string; name: string }) {
+    setQuery(m.name);
+    setOpen(false);
+    onPick(m.id);
+  }
+
+  return (
+    <div className="relative mt-3">
+      <input
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+          setActive(0);
+        }}
+        onFocus={(e) => {
+          setOpen(true);
+          e.target.select();
+        }}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setOpen(true);
+            setActive((i) => Math.min(i + 1, matches.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((i) => Math.max(i - 1, 0));
+          } else if (e.key === "Enter" && open && matches[active]) {
+            e.preventDefault();
+            choose(matches[active]);
+          } else if (e.key === "Escape") {
+            setOpen(false);
+          }
+        }}
+        placeholder={`Type your ${brandName} model, e.g. ${models[0]?.name ?? ""}`}
+        aria-label="Device model"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls="model-results"
+        autoComplete="off"
+        className="h-12 w-full rounded-[var(--r-sm)] border border-hairline bg-surface-1 px-4 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
+      />
+      {open && (
+        <ul
+          id="model-results"
+          role="listbox"
+          className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-[300px] overflow-y-auto rounded-[var(--r-sm)] border border-hairline-strong bg-surface-1 py-1 shadow-xl"
+        >
+          {matches.length === 0 ? (
+            <li className="px-4 py-3 text-[13.5px] text-text-low">
+              No {brandName} model matches that
+            </li>
+          ) : (
+            matches.map((m, i) => (
+              <li
+                key={m.id}
+                role="option"
+                aria-selected={i === active}
+                // mousedown, not click: the input's blur would close the
+                // list before a click could land
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(m);
+                }}
+                onMouseEnter={() => setActive(i)}
+                className={`cursor-pointer px-4 py-2.5 text-[14px] ${
+                  i === active ? "bg-accent-soft/40 text-accent" : "text-text-hi"
+                }`}
+              >
+                {m.name}
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 function Step({
   n,
