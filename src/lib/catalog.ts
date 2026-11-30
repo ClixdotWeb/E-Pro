@@ -588,6 +588,7 @@ export async function getPriceGroups(): Promise<CategoryPriceGroups[]> {
           brand: true,
           name: true,
           variants: {
+            where: { product: { status: { not: "ARCHIVED" } } },
             select: {
               priceInPaise: true,
               product: { select: { id: true, title: true, finish: true, status: true } },

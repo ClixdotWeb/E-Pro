@@ -85,14 +85,9 @@ export function DesignConfigurator({
 
   const brand = brandChoices.find((b) => b.slug === brandSlug) ?? null;
 
-  // Which question step 3 is about to ask. Once a model is picked the
-  // server says so outright; before that it is the brand's category,
-  // or - with no brand yet - the categories this design is cut for.
-  const asksCoverage = brand
-    ? brand.category === "phone"
-    : brandChoices.every((b) => b.category === "phone");
-  const optionLabel =
-    chosenDevice?.optionLabel ?? (asksCoverage ? "Coverage" : "Material");
+  // Only phones ask a question here; everything else is sold in one
+  // skin and its single option is taken for the customer.
+  const asksCoverage = chosenDevice?.optionLabel === "Coverage";
 
   const models = useMemo(() => {
     if (!brand) return [];
@@ -167,7 +162,9 @@ export function DesignConfigurator({
         ? "Pick a brand"
         : !chosenDevice
           ? "Pick your model"
-          : `Pick a ${chosenDevice.optionLabel.toLowerCase()}`;
+          : asksCoverage
+            ? "Pick a coverage"
+            : "Not available for this model";
 
   return (
     // Spans the full page container (1600px). It used to sit in an
@@ -321,11 +318,11 @@ export function DesignConfigurator({
           )}
         </Step>
 
-        {/* 3. coverage - only once there is a device to price it for */}
-        {chosenDevice && (
+        {/* 3. coverage - phones only, once there is a device to price */}
+        {chosenDevice && asksCoverage && (
         <Step
           n={3}
-          title={`${optionLabel} option`}
+          title="Coverage option"
           required
           value={chosen?.label}
         >
@@ -489,10 +486,6 @@ const COVERAGE_BLURB: Record<string, string> = {
   "Full Wrap": "360° body + sides",
   "Back With Sides": "Rear panel + frame",
   "Back Only": "Back panel only",
-  "Printed Skin": "Printed and laminated",
-  "Variable Lamination": "Shifts with the light",
-  "Korean Skin": "Korean-made film",
-  "Imported Skin": "Imported film",
 };
 
 function Step({
