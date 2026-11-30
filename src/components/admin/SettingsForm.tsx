@@ -39,6 +39,13 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     "home.customersBlurb": settings["home.customersBlurb"],
     "home.beforeImage": settings["home.beforeImage"],
     "home.afterImage": settings["home.afterImage"],
+    "home.story1": settings["home.story1"],
+    "home.story2": settings["home.story2"],
+    "home.story3": settings["home.story3"],
+    "home.story4": settings["home.story4"],
+    "crafted.heading": settings["crafted.heading"],
+    "crafted.body": settings["crafted.body"],
+    "crafted.image": settings["crafted.image"],
     "footer.blurb": settings["footer.blurb"],
     "spec.adhesive": settings["spec.adhesive"],
     "spec.durability": settings["spec.durability"],
@@ -153,21 +160,42 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       </Card>
 
       <Card
-        title="Homepage"
-        hint="The video band at the top and the Instagram band further down."
+        title="Homepage banners"
+        hint="Upload a new file, then Save settings at the bottom. Category and collection tiles are changed on their own pages."
       >
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field
+          <MediaField
             label="Hero video, desktop"
+            video
             value={draft["home.videoDesktop"]}
             onChange={set("home.videoDesktop")}
-            note="A path under /public. Its poster is the same name with .jpg."
           />
-          <Field
+          <MediaField
             label="Hero video, phone"
+            video
             value={draft["home.videoMobile"]}
             onChange={set("home.videoMobile")}
           />
+          <MediaField
+            label="Before image"
+            value={draft["home.beforeImage"]}
+            onChange={set("home.beforeImage")}
+          />
+          <MediaField
+            label="After image"
+            value={draft["home.afterImage"]}
+            onChange={set("home.afterImage")}
+          />
+          {(["home.story1", "home.story2", "home.story3", "home.story4"] as const).map(
+            (k, i) => (
+              <MediaField
+                key={k}
+                label={`Instagram band photo ${i + 1}`}
+                value={draft[k]}
+                onChange={set(k)}
+              />
+            ),
+          )}
           <Field
             label="Instagram band heading"
             value={draft["home.customersHeading"]}
@@ -178,16 +206,43 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             value={draft["home.customersBlurb"]}
             onChange={set("home.customersBlurb")}
           />
-          <Field
-            label="Before image"
-            value={draft["home.beforeImage"]}
-            onChange={set("home.beforeImage")}
-            note="The drag-to-compare band. A path under /public."
-          />
-          <Field
-            label="After image"
-            value={draft["home.afterImage"]}
-            onChange={set("home.afterImage")}
+        </div>
+      </Card>
+
+      <Card
+        title="Product page"
+        hint="The band under every design: how the skin is made."
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-5">
+            <Field
+              label="Heading"
+              value={draft["crafted.heading"]}
+              onChange={set("crafted.heading")}
+            />
+            <div>
+              <label
+                htmlFor="crafted-body"
+                className="mb-2 block text-[12px] font-bold uppercase tracking-[0.08em] text-text-low"
+              >
+                Text
+              </label>
+              <textarea
+                id="crafted-body"
+                value={draft["crafted.body"]}
+                onChange={(e) => set("crafted.body")(e.target.value)}
+                rows={6}
+                className="w-full min-w-0 resize-y rounded-[8px] border border-hairline bg-surface-2 px-4 py-2.5 text-[14px] leading-relaxed text-text-hi focus:border-accent focus:outline-none"
+              />
+              <p className="mt-2 text-[12px] text-text-mid">
+                A blank line starts a new paragraph.
+              </p>
+            </div>
+          </div>
+          <MediaField
+            label="Photo"
+            value={draft["crafted.image"]}
+            onChange={set("crafted.image")}
           />
         </div>
       </Card>
@@ -270,6 +325,72 @@ function percent(bps: string): string {
 function toBps(value: string): number {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : 0;
+}
+
+function MediaField({
+  label,
+  value,
+  onChange,
+  video = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  video?: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (data.url) onChange(data.url);
+      else setError(data.error ?? "Upload failed.");
+    } catch {
+      setError("Upload failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="min-w-0">
+      <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.08em] text-text-low">
+        {label}
+      </p>
+      <div className="flex items-center gap-4">
+        <span className="relative grid h-20 w-28 shrink-0 place-items-center overflow-hidden rounded-[8px] border border-hairline bg-surface-2 text-[11px] text-text-low">
+          {!value ? (
+            "None"
+          ) : video ? (
+            <video src={value} muted className="h-full w-full object-cover" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt="" className="h-full w-full object-cover" />
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <input
+            type="file"
+            aria-label={label}
+            accept={video ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp"}
+            disabled={busy}
+            onChange={(e) => upload(e.target.files?.[0])}
+            className="w-full text-[13px] text-text-mid file:mr-3 file:rounded-[6px] file:border-0 file:bg-surface-3 file:px-3 file:py-2 file:text-[13px] file:font-bold file:text-text-hi"
+          />
+          <p className={`mt-2 text-[12px] ${error ? "font-bold text-danger" : "text-text-low"}`}>
+            {busy ? "Uploading…" : error ?? (video ? "MP4 or WebM, up to 80 MB." : "JPG, PNG or WebP, up to 8 MB.")}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Field({

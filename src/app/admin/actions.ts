@@ -496,100 +496,93 @@ export async function deleteDiscount(code: string): Promise<ActionResult> {
   }
 }
 
-/* ================= flat pricing ================= */
+/* ================= price groups ================= */
 
 /**
- * Give every option under one product the same price.
+ * Set prices for a group of models at once.
  *
- * The phone list prices by coverage, not by model: a Full Wrap costs
- * the same on a Galaxy S24 as on a Redmi 13. Setting 932 rows one at
- * a time in the product editor is not a thing a person does, so this
- * writes them in one statement.
- *
- * It also publishes. A priced draft that stays DRAFT is invisible to
- * the shop, and the only reason those products were drafts is that
- * they had no price - so the moment one arrives they go on sale, with
- * stock, unless the caller says otherwise. Passing 0 is the way back:
- * it unpublishes rather than putting free skins in the window.
+ * `prices` is productId -> rupees. Every option of those products on
+ * those models gets that price, so the group stays one group. A
+ * product that was a draft only for want of a price goes on sale.
  */
-export async function setFlatPrice(
-  slug: string,
-  rupees: string,
-  opts: { publish?: boolean; stock?: number } = {},
+export async function saveGroupPrices(
+  modelIds: string[],
+  prices: Record<string, string>,
 ): Promise<ActionResult> {
   await assertCanWrite();
 
-  const paise = toPaise(rupees);
-  if (paise <= 0) {
-    return {
-      ok: false,
-      message: "Type a price above zero. A free skin is not a price.",
-    };
-  }
+  if (modelIds.length === 0) return { ok: false, message: "No models in that group." };
 
-  const publish = opts.publish ?? true;
-  const stock = Math.max(0, Math.round(opts.stock ?? 10));
+  const writes: { productId: string; paise: number }[] = [];
+  for (const [productId, rupees] of Object.entries(prices)) {
+    const paise = toPaise(rupees);
+    if (paise <= 0)
+      return { ok: false, message: "Every price has to be above zero." };
+    writes.push({ productId, paise });
+  }
+  if (writes.length === 0) return { ok: false, message: "Nothing to save." };
 
   try {
-    const product = await db.product.findUnique({
-      where: { slug },
-      select: { id: true, title: true },
-    });
-    if (!product) return { ok: false, message: "That product is gone." };
-
-    const { count } = await db.variant.updateMany({
-      where: { productId: product.id },
-      data: publish
-        ? { priceInPaise: paise, stock, active: true }
-        : { priceInPaise: paise },
-    });
-
-    if (publish) {
-      await db.product.update({
-        where: { id: product.id },
+    let count = 0;
+    await db.$transaction(async (tx) => {
+      for (const w of writes) {
+        const r = await tx.variant.updateMany({
+          where: { productId: w.productId, deviceModelId: { in: modelIds } },
+          data: { priceInPaise: w.paise },
+        });
+        count += r.count;
+      }
+      await tx.product.updateMany({
+        where: { id: { in: writes.map((w) => w.productId) }, status: "DRAFT" },
         data: { status: "ACTIVE" },
       });
-    }
+    });
 
-    revalidateCatalog(slug);
+    revalidateCatalog();
     safeRevalidate("/admin/pricing");
 
     return {
       ok: true,
-      message: `${product.title}: ${count.toLocaleString("en-IN")} option${
-        count === 1 ? "" : "s"
-      } at Rs. ${(paise / 100).toLocaleString("en-IN")}${
-        publish ? " - now on sale." : "."
-      }`,
-      slug,
+      message: `Saved - ${modelIds.length} model${modelIds.length === 1 ? "" : "s"}, ${count} option${count === 1 ? "" : "s"} updated.`,
     };
   } catch (e) {
     return {
       ok: false,
-      message: e instanceof Error ? e.message : "Could not set the price.",
+      message: e instanceof Error ? e.message : "Could not save the prices.",
     };
   }
 }
 
-/** Take a product off the shop without touching its prices. */
-export async function unpublishProduct(slug: string): Promise<ActionResult> {
+/**
+ * Put one model into another group by giving it that group's prices.
+ * Only the options the model already has are touched.
+ */
+export async function moveModelToGroup(
+  modelId: string,
+  prices: Record<string, number>,
+): Promise<ActionResult> {
   await assertCanWrite();
 
   try {
-    const product = await db.product.update({
-      where: { slug },
-      data: { status: "DRAFT" },
-      select: { title: true },
-    });
+    await db.$transaction(
+      Object.entries(prices)
+        .filter(([, paise]) => Number.isInteger(paise) && paise > 0)
+        .map(([productId, paise]) =>
+          db.variant.updateMany({
+            where: { productId, deviceModelId: modelId },
+            data: { priceInPaise: paise },
+          }),
+        ),
+    );
 
-    revalidateCatalog(slug);
+    revalidateCatalog();
     safeRevalidate("/admin/pricing");
 
-    return { ok: true, message: `${product.title} is off the shop.`, slug };
+    return { ok: true, message: "Moved." };
   } catch (e) {
     return {
       ok: false,
-      message: e instanceof Error ? e.message : "Could not unpublish it.",
+      message: e instanceof Error ? e.message : "Could not move it.",
     };
   }
 }
@@ -662,6 +655,8 @@ export type DesignInput = {
   active: boolean;
   /** rupees, "" or "0" for "no extra charge" */
   price: string;
+  /** extra photos already on the design that should stay, in order */
+  gallery: string[];
 };
 
 export async function saveDesign(
@@ -693,9 +688,28 @@ export async function saveDesign(
       imageUrl = stored.url;
     }
 
+    // Only photos this design already has may be kept - the list
+    // comes from the browser and must not be able to point anywhere.
+    const before = input.id
+      ? await db.design.findUnique({
+          where: { id: input.id },
+          select: { gallery: true },
+        })
+      : null;
+    const gallery = input.gallery.filter((u) => before?.gallery.includes(u));
+
+    let n = 0;
+    for (const extra of form?.getAll("gallery") ?? []) {
+      if (!(extra instanceof File) || extra.size === 0) continue;
+      const stored = await storeDesignImage(extra, `${slug}-extra${n++}`);
+      if ("error" in stored) return { ok: false, message: stored.error };
+      gallery.push(stored.url);
+    }
+
     const data = {
       slug,
       name,
+      gallery,
       categorySlug: input.categorySlug,
       deviceSlugs: input.deviceSlugs,
       active: input.active,

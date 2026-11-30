@@ -1,7 +1,6 @@
 import { VideoHero } from "@/components/home/VideoHero";
 import { getSettings } from "@/lib/settings";
 import { CategoryGrid } from "@/components/home/CategoryGrid";
-import { CollectionStrip } from "@/components/home/CollectionStrip";
 import { RealCustomers } from "@/components/home/RealCustomers";
 import { BeforeAfter } from "@/components/home/BeforeAfter";
 import { Faq } from "@/components/home/Faq";
@@ -40,7 +39,6 @@ export default async function HomePage() {
     <>
       <VideoHero />
       <CategoryGrid />
-      <CollectionStrip />
       <RealCustomers />
       <BeforeAfter
         beforeImage={settings["home.beforeImage"]}

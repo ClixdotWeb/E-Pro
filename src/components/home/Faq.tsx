@@ -39,12 +39,12 @@ import { getHomeFaqs } from "@/lib/faq";
 /** Blank lines separate paragraphs in a stored answer. */
 const SPLIT_PARAGRAPHS = /\n{2,}/;
 
-export async function Faq() {
+export async function Faq({ inPage = false }: { inPage?: boolean }) {
   const faqs = await getHomeFaqs();
   if (faqs.length === 0) return null;
 
   return (
-    <section className="page py-10 md:py-20">
+    <section className={`${inPage ? "" : "page "}py-10 md:py-20`}>
       <div className="flex flex-col gap-10 md:flex-row md:items-start md:gap-20">
         {/* ---- left column ---- */}
         <div className="md:w-1/2">

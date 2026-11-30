@@ -72,6 +72,10 @@ export function DesignConfigurator({
   const [variantId, setVariantId] = useState<string | null>(null);
   const [logoCutout, setLogoCutout] = useState(true);
   const [quantity, setQuantity] = useState(1);
+  const photos = [design.imageUrl, ...design.gallery].filter(
+    (u): u is string => Boolean(u),
+  );
+  const [photo, setPhoto] = useState(0);
 
   const [loadingDevice, startLoad] = useTransition();
   const [adding, startAdd] = useTransition();
@@ -179,10 +183,29 @@ export function DesignConfigurator({
     <div className="grid w-full gap-10 lg:grid-cols-[minmax(0,440px)_minmax(0,620px)] lg:justify-between lg:gap-12 xl:grid-cols-[minmax(0,520px)_minmax(0,680px)] xl:gap-16 2xl:grid-cols-[minmax(0,580px)_minmax(0,720px)]">
       {/* ---------------- the artwork ---------------- */}
       <div className="mx-auto w-full max-w-[460px] lg:sticky lg:top-24 lg:max-w-none lg:self-start">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--r-md)] border border-hairline bg-white">
-          {design.imageUrl && (
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+        {photos.length > 1 && (
+          <div className="flex gap-2.5 overflow-x-auto sm:w-[72px] sm:shrink-0 sm:flex-col sm:overflow-visible">
+            {photos.map((src, i) => (
+              <button
+                key={src}
+                type="button"
+                aria-label={`Photo ${i + 1}`}
+                aria-pressed={i === photo}
+                onClick={() => setPhoto(i)}
+                className={`relative aspect-square w-16 shrink-0 overflow-hidden rounded-[10px] border-2 bg-white sm:w-full ${
+                  i === photo ? "border-accent" : "border-transparent hover:border-hairline-strong"
+                }`}
+              >
+                <Image src={src} alt="" fill sizes="72px" className="object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="relative aspect-[4/5] min-w-0 flex-1 overflow-hidden rounded-[var(--r-md)] border border-hairline bg-white">
+          {photos[photo] && (
             <Image
-              src={design.imageUrl}
+              src={photos[photo]}
               alt={design.name}
               fill
               sizes="(min-width: 1536px) 580px, (min-width: 1280px) 520px, (min-width: 1024px) 440px, (min-width: 460px) 460px, 100vw"
@@ -191,12 +214,7 @@ export function DesignConfigurator({
             />
           )}
         </div>
-
-        <p className="mt-3 text-[11.5px] leading-relaxed text-text-low">
-          Mock-ups may vary slightly in colour between devices. The skin
-          itself is cut and printed the same for every device it is made
-          for.
-        </p>
+        </div>
       </div>
 
       {/* ---------------- the choices ---------------- */}
@@ -303,23 +321,23 @@ export function DesignConfigurator({
           )}
         </Step>
 
-        {/* 3. coverage */}
+        {/* 3. coverage - only once there is a device to price it for */}
+        {chosenDevice && (
         <Step
           n={3}
           title={`${optionLabel} option`}
           required
-          value={chosen?.label ?? (chosenDevice ? undefined : "Select model first")}
+          value={chosen?.label}
         >
           <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-            {(chosenDevice?.options ?? placeholdersFor(asksCoverage)).map((o, i) => {
-              const real = Boolean(chosenDevice);
-              const selected = real && o.variantId === variantId;
+            {chosenDevice.options.map((o) => {
+              const selected = o.variantId === variantId;
 
               return (
                 <button
-                  key={real ? o.variantId : i}
+                  key={o.variantId}
                   type="button"
-                  disabled={!real || !o.available}
+                  disabled={!o.available}
                   onClick={() => setVariantId(o.variantId)}
                   aria-pressed={selected}
                   className={`rounded-[var(--r-sm)] border px-4 py-3.5 text-left transition-colors ${
@@ -327,7 +345,7 @@ export function DesignConfigurator({
                       ? "border-accent bg-accent-soft/40"
                       : "border-hairline bg-surface-1"
                   } ${
-                    !real || !o.available
+                    !o.available
                       ? "cursor-not-allowed opacity-45"
                       : "hover:border-hairline-strong"
                   }`}
@@ -336,14 +354,14 @@ export function DesignConfigurator({
                     <span className="text-[13.5px] font-bold leading-tight text-text-hi">
                       {o.label}
                     </span>
-                    {real && o.reason && (
+                    {o.reason && (
                       <span className="shrink-0 text-[10px] font-bold uppercase text-danger">
                         {o.reason}
                       </span>
                     )}
                   </span>
                   <span className="mt-1 block text-[12px] text-text-mid">
-                    {real && o.available
+                    {o.available
                       ? formatPaise(o.priceInPaise + design.priceInPaise)
                       : (COVERAGE_BLURB[o.label] ?? "")}
                   </span>
@@ -352,6 +370,7 @@ export function DesignConfigurator({
             })}
           </div>
         </Step>
+        )}
 
         {/* 4. logo */}
         {chosenDevice?.logoCutout && (
@@ -464,39 +483,6 @@ export function DesignConfigurator({
       </div>
     </div>
   );
-}
-
-/**
- * Shown before a device is chosen, so step 3 is not an empty box.
- *
- * A phone is priced by how much of the body the skin covers; a
- * camera, lens or gimbal is priced by the material it is cut from.
- * They are different questions, so the greyed-out preview has to
- * match the one about to be asked - showing "Full Wrap, Back Only"
- * on a camera page promises a choice the price list does not offer.
- *
- * These are the labels the sheets actually quote. The real options,
- * with real prices and real sold-out reasons, replace them the
- * moment a model is picked; until then they only say what kind of
- * question step 3 is.
- */
-const COVERAGE_PLACEHOLDERS = ["Full Wrap", "Back With Sides", "Back Only"];
-const MATERIAL_PLACEHOLDERS = [
-  "Printed Skin",
-  "Variable Lamination",
-  "Korean Skin",
-  "Imported Skin",
-];
-
-function placeholdersFor(isPhone: boolean) {
-  const labels = isPhone ? COVERAGE_PLACEHOLDERS : MATERIAL_PLACEHOLDERS;
-  return labels.map((label, i) => ({
-    variantId: `p${i}`,
-    label,
-    priceInPaise: 0,
-    available: false,
-    reason: null as string | null,
-  }));
 }
 
 const COVERAGE_BLURB: Record<string, string> = {

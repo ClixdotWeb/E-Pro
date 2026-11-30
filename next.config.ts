@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_BUILD_YEAR: String(new Date().getFullYear()),
   },
 
+  // Design and banner photos go through Server Actions, which refuse
+  // anything over 1MB by default - most phone photos are bigger.
+  experimental: {
+    serverActions: { bodySizeLimit: "25mb" },
+  },
+
   images: {
     remotePatterns: [
       // Imported product photography still lives on Shopify's CDN. Move

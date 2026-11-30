@@ -52,6 +52,7 @@ const BLANK = {
   deviceSlugs: [] as string[],
   active: true,
   price: "",
+  gallery: [] as string[],
 };
 
 type Draft = typeof BLANK;
@@ -65,6 +66,8 @@ export function DesignManager({
 }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
+  const extrasRef = useRef<HTMLInputElement>(null);
+  const [extraPreviews, setExtraPreviews] = useState<string[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState("");
@@ -83,7 +86,9 @@ export function DesignManager({
   function open(d?: DesignRow) {
     setResult(null);
     setPreview(null);
+    setExtraPreviews([]);
     if (fileRef.current) fileRef.current.value = "";
+    if (extrasRef.current) extrasRef.current.value = "";
     setDraft(
       d
         ? {
@@ -93,6 +98,7 @@ export function DesignManager({
             deviceSlugs: d.deviceSlugs,
             active: d.active,
             price: d.priceInPaise ? String(d.priceInPaise / 100) : "",
+            gallery: d.gallery,
           }
         : { ...BLANK, categorySlug: categories[0]?.slug ?? "" },
     );
@@ -108,6 +114,7 @@ export function DesignManager({
     const form = new FormData();
     const file = fileRef.current?.files?.[0];
     if (file) form.set("image", file);
+    for (const extra of extrasRef.current?.files ?? []) form.append("gallery", extra);
 
     // A new design with no picture is a tile the shop cannot draw.
     if (!file && !draft.id) {
@@ -527,6 +534,55 @@ export function DesignManager({
                     </p>
                   </div>
                 </div>
+              </Field>
+
+              <Field label="More photos">
+                <div className="flex flex-wrap gap-2">
+                  {draft.gallery.map((url) => (
+                    <span
+                      key={url}
+                      className="relative h-20 w-16 overflow-hidden rounded-[8px] border border-hairline bg-surface-2"
+                    >
+                      <Image src={url} alt="" fill sizes="64px" className="object-cover" />
+                      <button
+                        type="button"
+                        aria-label="Remove this photo"
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            gallery: draft.gallery.filter((u) => u !== url),
+                          })
+                        }
+                        className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-black/75 text-[12px] font-bold text-white hover:bg-danger"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  {extraPreviews.map((url) => (
+                    <span
+                      key={url}
+                      className="relative h-20 w-16 overflow-hidden rounded-[8px] border border-accent bg-surface-2"
+                    >
+                      <Image src={url} alt="" fill sizes="64px" className="object-cover" unoptimized />
+                    </span>
+                  ))}
+                </div>
+                <input
+                  ref={extrasRef}
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) =>
+                    setExtraPreviews(
+                      [...(e.target.files ?? [])].map((f) => URL.createObjectURL(f)),
+                    )
+                  }
+                  className="mt-3 w-full text-[13px] text-text-mid file:mr-3 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-[13px] file:font-bold file:text-text-hi"
+                />
+                <p className="mt-2 text-[12px] text-text-low">
+                  Other sides, close-ups. Shown as thumbnails beside the main photo.
+                </p>
               </Field>
 
               <Field label="Name">

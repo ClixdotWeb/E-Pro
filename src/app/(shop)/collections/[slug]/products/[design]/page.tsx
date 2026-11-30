@@ -2,7 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DesignConfigurator } from "@/components/designs/DesignConfigurator";
-import { getDesignPage } from "@/lib/designs";
+import { getDesignPage, getDeviceFloor, getRelatedDesigns } from "@/lib/designs";
+import { CraftedBand } from "@/components/designs/CraftedBand";
+import { DesignCards, type DesignCard } from "@/components/designs/DesignCards";
+import { RecentlyViewed } from "@/components/designs/RecentlyViewed";
+import { Faq } from "@/components/home/Faq";
 import { CATEGORY_LABEL } from "@/lib/catalog-shared";
 import { formatPaise } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
@@ -55,6 +59,29 @@ export default async function CollectionProductPage({
 
   const query = device ? `?device=${device}` : "";
 
+  const priceDevice = device ?? page.devices[0];
+  const [related, floor] = await Promise.all([
+    getRelatedDesigns(page.slug, device),
+    priceDevice ? getDeviceFloor(priceDevice) : Promise.resolve(null),
+  ]);
+  const priceFor = (extra: number) =>
+    floor !== null ? `From ${formatPaise(floor + extra)}` : null;
+
+  const alsoLike: DesignCard[] = related.map((d) => ({
+    key: d.slug,
+    href: `/collections/${d.categorySlug}/products/${d.slug}${query}`,
+    name: d.name,
+    imageUrl: d.imageUrl,
+    price: priceFor(d.priceInPaise),
+  }));
+  const current: DesignCard = {
+    key: page.slug,
+    href: `/collections/${slug}/products/${page.slug}${query}`,
+    name: page.name,
+    imageUrl: page.imageUrl,
+    price: priceFor(page.priceInPaise),
+  };
+
   return (
     <div className="page py-8 md:py-12">
       <nav
@@ -83,6 +110,11 @@ export default async function CollectionProductPage({
       </nav>
 
       <DesignConfigurator design={page} device={device} whatsapp={whatsapp} />
+
+      <CraftedBand />
+      <Faq inPage />
+      <DesignCards title="You might also like" cards={alsoLike} />
+      <RecentlyViewed current={current} />
     </div>
   );
 }

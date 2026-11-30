@@ -538,78 +538,122 @@ export async function getModelPage(
   };
 }
 
-/* ================= flat pricing ================= */
+/* ================= price groups ================= */
 
 /**
- * One row per product for the Pricing screen.
+ * Models in one category that cost the same.
  *
- * A product here is a coverage or a material ("Phone Skins - Full
- * Wrap", "Printed Skin"), and every option under it is that same
- * thing for a different device model. When the price does not vary by
- * model - which is how the phone list is sold - the whole product is
- * one number, and this is the shape that lets the dashboard set it.
- *
- * Counted in SQL rather than by loading 3374 variants, because this
- * screen exists to show all of them at once.
+ * Not stored: a group is simply the models whose options carry the
+ * same prices, worked out each time the screen loads. Change one
+ * model's price on its own and it leaves its group; give it a group's
+ * prices and it joins. Phones that are not cut in every coverage still
+ * join - a missing option is not a different price.
  */
-export type PricingGroup = {
-  slug: string;
-  title: string;
-  /** category slug, or "" when the product has no device behind it */
-  category: string;
-  finish: string | null;
+export type PriceGroupFinish = {
+  productId: string;
+  label: string;
   status: string;
-  options: number;
-  /** paise; null when nothing is priced yet */
-  minPaise: number | null;
-  maxPaise: number | null;
-  /** true when every option carries the same price */
-  flat: boolean;
 };
 
-export async function getPricingGroups(): Promise<PricingGroup[]> {
-  const rows = await db.$queryRaw<
-    {
-      slug: string;
-      title: string;
-      category: string | null;
-      finish: string | null;
-      status: string;
-      options: bigint;
-      min_paise: number | null;
-      max_paise: number | null;
-      prices: bigint;
-    }[]
-  >`
-    SELECT p.slug,
-           p.title,
-           MIN(c.slug)             AS category,
-           p.finish,
-           p.status::text          AS status,
-           COUNT(v.id)             AS options,
-           MIN(v."priceInPaise")   AS min_paise,
-           MAX(v."priceInPaise")   AS max_paise,
-           COUNT(DISTINCT v."priceInPaise") AS prices
-      FROM "Product" p
-      JOIN "Variant" v        ON v."productId" = p.id
-      JOIN "DeviceModel" m    ON v."deviceModelId" = m.id
-      JOIN "DeviceCategory" c ON m."categoryId" = c.id
-     GROUP BY p.id, p.slug, p.title, p.finish, p.status
-     ORDER BY MIN(c.slug), p.title
-  `;
+export type PriceGroupRow = {
+  key: string;
+  /** productId -> paise, for the options these models have */
+  prices: Record<string, number>;
+  models: { id: string; brand: string; name: string }[];
+};
 
-  return rows.map((r) => ({
-    slug: r.slug,
-    title: r.title,
-    category: r.category ?? "",
-    finish: r.finish,
-    status: r.status,
-    options: Number(r.options),
-    minPaise: r.min_paise,
-    maxPaise: r.max_paise,
-    flat: Number(r.prices) <= 1,
-  }));
+export type CategoryPriceGroups = {
+  slug: string;
+  name: string;
+  finishes: PriceGroupFinish[];
+  groups: PriceGroupRow[];
+};
+
+export async function getPriceGroups(): Promise<CategoryPriceGroups[]> {
+  const order = Object.keys(FINISH_LABEL);
+  const rank = (f: string | null) => {
+    const i = f ? order.indexOf(f) : -1;
+    return i === -1 ? order.length : i;
+  };
+
+  const categories = await db.deviceCategory.findMany({
+    orderBy: { position: "asc" },
+    select: {
+      slug: true,
+      name: true,
+      models: {
+        orderBy: [{ brand: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          brand: true,
+          name: true,
+          variants: {
+            select: {
+              priceInPaise: true,
+              product: { select: { id: true, title: true, finish: true, status: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const out: CategoryPriceGroups[] = [];
+
+  for (const c of categories) {
+    const finishes = new Map<string, PriceGroupFinish & { rank: number }>();
+    for (const m of c.models)
+      for (const v of m.variants)
+        finishes.set(v.product.id, {
+          productId: v.product.id,
+          label: (v.product.finish && FINISH_LABEL[v.product.finish]) || v.product.title,
+          status: v.product.status,
+          rank: rank(v.product.finish),
+        });
+    if (finishes.size === 0) continue;
+
+    // Models with the most options first, so a phone cut in all three
+    // coverages sets the group a phone cut in two can then join.
+    const models = c.models
+      .filter((m) => m.variants.length > 0)
+      .map((m) => ({
+        model: { id: m.id, brand: m.brand, name: m.name },
+        prices: Object.fromEntries(m.variants.map((v) => [v.product.id, v.priceInPaise])),
+      }))
+      .sort((a, b) => Object.keys(b.prices).length - Object.keys(a.prices).length);
+
+    const groups: PriceGroupRow[] = [];
+    for (const m of models) {
+      const fits = groups.find((g) =>
+        Object.entries(m.prices).every(([p, paise]) => g.prices[p] === undefined || g.prices[p] === paise),
+      );
+      if (fits) {
+        Object.assign(fits.prices, m.prices);
+        fits.models.push(m.model);
+      } else {
+        groups.push({ key: "", prices: { ...m.prices }, models: [m.model] });
+      }
+    }
+
+    const sortedFinishes = [...finishes.values()].sort((a, b) => a.rank - b.rank);
+    const first = sortedFinishes[0].productId;
+    groups.sort((a, b) => b.models.length - a.models.length || (a.prices[first] ?? 0) - (b.prices[first] ?? 0));
+    for (const g of groups) {
+      g.key = sortedFinishes.map((f) => g.prices[f.productId] ?? "-").join("/");
+      g.models.sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+    }
+
+    out.push({
+      slug: c.slug,
+      name: c.name,
+      finishes: sortedFinishes.map(({ productId, label, status }) => ({ productId, label, status })),
+      groups,
+    });
+  }
+
+  return out;
 }
+
 
 /* ================= devices, for the dashboard ================= */
 

@@ -34,7 +34,9 @@ import { getSettings } from "@/lib/settings";
  */
 // The poster is the video's own path with the extension swapped,
 // which is how the files are named and one fewer thing to set.
-function posterFor(video: string): string {
+function posterFor(video: string): string | undefined {
+  // Uploaded from the dashboard: there is no poster beside it.
+  if (video.startsWith("/uploads/")) return undefined;
   return video.replace(/\.(mp4|webm|mov)$/i, ".jpg");
 }
 

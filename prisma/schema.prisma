@@ -459,6 +459,8 @@ model Design {
   name         String
   categorySlug String
   imageUrl     String?
+  /** More photos for the product page, after imageUrl. */
+  gallery      String[] @default([])
   /** Device categories this artwork is cut for; empty means all. */
   deviceSlugs  String[]
   priceInPaise Int     @default(0)

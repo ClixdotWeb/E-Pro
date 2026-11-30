@@ -26,18 +26,10 @@ import Image from "next/image";
  * strip, and the copy on top in white.
  */
 
-const STORIES = [
-  "/brand/insta_story_4.png",
-  "/brand/insta_story_1.png",
-  "/brand/insta_story_2.png",
-  "/brand/insta_story_3.png",
-];
-
-/** The store's real Instagram, from the button's href. */
-function Track({ hidden }: { hidden?: boolean }) {
+function Track({ stories, hidden }: { stories: string[]; hidden?: boolean }) {
   return (
     <div className="moving-image-inner" aria-hidden={hidden || undefined}>
-      {STORIES.map((src, i) => (
+      {stories.map((src, i) => (
         <div key={`${src}-${i}`} className="moving-image relative">
           <Image
             src={src}
@@ -56,6 +48,11 @@ function Track({ hidden }: { hidden?: boolean }) {
 export async function RealCustomers() {
   const settings = await getSettings();
   const INSTAGRAM = settings["contact.instagram"];
+  const stories = (
+    ["home.story1", "home.story2", "home.story3", "home.story4"] as const
+  )
+    .map((k) => settings[k])
+    .filter(Boolean);
 
   return (
     <section className="page py-10 md:py-20">
@@ -71,8 +68,8 @@ export async function RealCustomers() {
       >
         {/* moving strip */}
         <div className="absolute inset-0 flex h-full w-full flex-nowrap md:[--container-height:70vh]">
-          <Track />
-          <Track hidden />
+          <Track stories={stories} />
+          <Track stories={stories} hidden />
         </div>
 
         {/* .ecx-mask:before - flat 45% black, not a gradient */}

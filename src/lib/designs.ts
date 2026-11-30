@@ -29,6 +29,7 @@ export type DesignRow = {
   categorySlug: string;
   categoryName: string;
   imageUrl: string | null;
+  gallery: string[];
   deviceSlugs: string[];
   priceInPaise: number;
   active: boolean;
@@ -66,6 +67,7 @@ function toRow(d: {
   name: string;
   categorySlug: string;
   imageUrl: string | null;
+  gallery: string[];
   deviceSlugs: string[];
   priceInPaise: number;
   active: boolean;
@@ -79,6 +81,7 @@ function toRow(d: {
     categorySlug: d.categorySlug,
     categoryName: d.category.name,
     imageUrl: d.imageUrl,
+    gallery: d.gallery,
     deviceSlugs: d.deviceSlugs,
     priceInPaise: d.priceInPaise,
     active: d.active,
@@ -148,6 +151,7 @@ export type DesignPage = {
   categoryName: string;
   categorySlug: string;
   imageUrl: string | null;
+  gallery: string[];
   priceInPaise: number;
   /** device categories this artwork is cut for */
   devices: string[];
@@ -199,6 +203,7 @@ export async function getDesignPage(slug: string): Promise<DesignPage | null> {
     categoryName: design.category.name,
     categorySlug: design.categorySlug,
     imageUrl: design.imageUrl,
+    gallery: design.gallery,
     priceInPaise: design.priceInPaise,
     devices: design.deviceSlugs,
     // Apple first, not Poco. See compareBrands.
@@ -414,4 +419,25 @@ export async function getCollection(
 export async function getCollectionSlugs(): Promise<string[]> {
   const rows = await db.designCategory.findMany({ select: { slug: true } });
   return rows.map((r) => r.slug);
+}
+
+/** The cheapest skin for a device, which is what "From" on a card means. */
+export async function getDeviceFloor(device: string): Promise<number | null> {
+  const cheapest = await db.variant.aggregate({
+    _min: { priceInPaise: true },
+    where: { active: true, deviceModel: { active: true, category: { slug: device } } },
+  });
+  return cheapest._min.priceInPaise;
+}
+
+/** Other designs for "You might also like", on the same device if known. */
+export async function getRelatedDesigns(
+  slug: string,
+  device?: string,
+  limit = 6,
+): Promise<DesignRow[]> {
+  const rows = device
+    ? await getDesignsFor(device)
+    : (await getAllDesigns()).filter((d) => d.active);
+  return rows.filter((d) => d.slug !== slug).slice(0, limit);
 }

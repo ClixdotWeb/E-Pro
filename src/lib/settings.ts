@@ -52,6 +52,16 @@ export const SETTING_DEFAULTS = {
     "Want to see real photos and videos of our products?",
   "home.beforeImage": "/brand/Untitled_design_3.png",
   "home.afterImage": "/brand/Untitled_design_2.png",
+  "home.story1": "/brand/insta_story_4.png",
+  "home.story2": "/brand/insta_story_1.png",
+  "home.story3": "/brand/insta_story_2.png",
+  "home.story4": "/brand/insta_story_3.png",
+
+  /* ---- product page ---- */
+  "crafted.heading": "How Your Skin is Crafted",
+  "crafted.body":
+    "Once you select your device brand and model and place your order, we start precision-cutting your skin directly from premium material sheets using a skin cutting plotter.\n\nEvery skin is custom cut specifically for your order, following your device's precise software template, structure, and layout for a neat and precise fit.",
+  "crafted.image": "/brand/crafted.jpg",
 
   /* ---- product specifications ---- */
   // The three rows of the spec table that are a claim about the
