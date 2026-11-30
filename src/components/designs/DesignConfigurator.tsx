@@ -80,6 +80,8 @@ export function DesignConfigurator({
   );
 
   const brand = brandChoices.find((b) => b.slug === brandSlug) ?? null;
+  const selectedModel = brand?.models.find((m) => m.id === modelId) ?? null;
+  const [added, setAdded] = useState<{ line: string; price: string } | null>(null);
 
   // Only phones ask a question here; everything else is sold in one
   // skin and its single option is taken for the customer.
@@ -136,7 +138,20 @@ export function DesignConfigurator({
         logoCutout: chosenDevice?.logoCutout ? logoCutout : undefined,
       });
       setResult(r);
-      if (r.ok) router.refresh();
+      if (r.ok) {
+        setAdded({
+          line: [
+            design.name,
+            chosenDevice?.deviceName,
+            asksCoverage ? chosen.label : null,
+            quantity > 1 ? `× ${quantity}` : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          price: formatPaise((chosen.priceInPaise + design.priceInPaise) * quantity),
+        });
+        router.refresh();
+      }
     });
   }
 
@@ -261,15 +276,21 @@ export function DesignConfigurator({
           n={2}
           title={brand ? `Select ${brand.name} model` : "Select model"}
           required
-          value={
-            chosenDevice?.deviceName ?? (brand ? "None selected" : undefined)
-          }
         >
+          {selectedModel && (
+            <p className="mt-3 flex items-center gap-2 text-[18px] font-bold leading-tight text-accent">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              {selectedModel.name}
+            </p>
+          )}
           {brand?.category === "phone" ? (
             <ModelSearch
               key={brand.slug}
               brandName={brand.name}
               models={brand.models}
+              selectedName={selectedModel?.name}
               onPick={pickModel}
             />
           ) : (
@@ -421,27 +442,51 @@ export function DesignConfigurator({
             </button>
           </div>
 
-          {result && (
-            <p
-              role="status"
-              className={`mt-3 text-[13px] ${
-                result.ok ? "text-text-mid" : "text-danger"
-              }`}
+          {result && !result.ok && (
+            <p role="status" className="mt-3 text-[13px] text-danger">
+              {result.message}
+            </p>
+          )}
+
+          {added && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Added to cart"
+              onClick={() => setAdded(null)}
+              className="fixed inset-0 z-[60] grid place-items-center bg-black/70 p-4"
             >
-              {result.ok ? (
-                <>
-                  Added.{" "}
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-[400px] rounded-[16px] border border-hairline bg-surface-1 p-6 text-center"
+              >
+                <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-accent text-accent-ink">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                <p role="status" className="mt-4 text-[20px] font-bold text-text-hi">
+                  Added to cart
+                </p>
+                <p className="mt-2 text-[14px] leading-relaxed text-text-mid">{added.line}</p>
+                <p className="mt-1 text-[15px] font-bold tabular-nums text-text-hi">{added.price}</p>
+                <div className="mt-6 grid gap-2.5">
                   <Link
                     href="/cart"
-                    className="font-bold text-accent hover:underline"
+                    className="inline-flex h-12 items-center justify-center rounded-full bg-accent text-[15px] font-bold text-accent-ink hover:bg-accent-hover"
                   >
-                    Go to cart
+                    View cart
                   </Link>
-                </>
-              ) : (
-                result.message
-              )}
-            </p>
+                  <button
+                    type="button"
+                    onClick={() => setAdded(null)}
+                    className="h-12 rounded-full border border-hairline text-[14px] font-bold text-text-mid hover:border-hairline-strong hover:text-text-hi"
+                  >
+                    Continue shopping
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           <a
@@ -476,13 +521,15 @@ const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 function ModelSearch({
   brandName,
   models,
+  selectedName,
   onPick,
 }: {
   brandName: string;
   models: { id: string; name: string }[];
+  selectedName?: string;
   onPick: (id: string) => void;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(selectedName ?? "");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
@@ -505,12 +552,18 @@ function ModelSearch({
           setQuery(e.target.value);
           setOpen(true);
           setActive(0);
+          // Editing the name un-picks the model, so the box never shows
+          // one phone while the page is pricing another.
+          if (selectedName) onPick("");
         }}
         onFocus={(e) => {
           setOpen(true);
           e.target.select();
         }}
-        onBlur={() => setOpen(false)}
+        onBlur={() => {
+          setOpen(false);
+          setQuery(selectedName ?? "");
+        }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {
             e.preventDefault();
