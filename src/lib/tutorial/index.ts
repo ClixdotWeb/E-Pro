@@ -13,10 +13,18 @@ import ml from "./data.ml.json";
  * Each language is its own recording rather than a second sound track:
  * the same sentence takes longer to say in Malayalam, and the picture
  * has to wait for it. The topics and the sentences are the same ones
- * in the same order, which is what lets someone change language in the
- * middle of one.
+ * in the same order, which is what lets someone change the audio in
+ * the middle of one - and lets the English transcript follow either.
  */
 export type Lang = "en" | "ml";
+
+export const LANGS: Lang[] = ["en", "ml"];
+
+/** Each language is named in itself. */
+export const LANG_NAME: Record<Lang, string> = {
+  en: "English",
+  ml: "മലയാളം",
+};
 
 export const LANG_COOKIE = "epro-tutorial-lang";
 
@@ -32,7 +40,10 @@ export type TutorialTopic = {
   learn: string[];
   start: number;
   end: number;
+  /** the words in English, for the transcript and the search */
   cues: TutorialCue[];
+  /** the words as this recording says them, for its captions */
+  spoken: TutorialCue[];
 };
 
 export type Tutorial = {
@@ -44,7 +55,45 @@ export type Tutorial = {
   topics: TutorialTopic[];
 };
 
-export const TUTORIALS: Record<Lang, Tutorial> = { en, ml };
+type Recording = Omit<Tutorial, "topics"> & {
+  topics: Omit<TutorialTopic, "spoken">[];
+};
+
+/** A recording's timing and voice, under the English words. */
+function inEnglish(recording: Recording): Tutorial {
+  return {
+    ...recording,
+    topics: recording.topics.map((t, i) => {
+      const words = en.topics[i];
+      const span = (cues: TutorialCue[], b: number) => {
+        const of = cues.filter((c) => c.b === b);
+        return { from: of[0]?.s ?? t.start, to: of.at(-1)?.e ?? t.end };
+      };
+      return {
+        ...t,
+        title: words.title,
+        blurb: words.blurb,
+        learn: words.learn,
+        spoken: t.cues,
+        cues: words.cues.map((c) => {
+          const here = span(t.cues, c.b);
+          const there = span(words.cues, c.b);
+          const k = (here.to - here.from) / (there.to - there.from || 1);
+          return {
+            ...c,
+            s: here.from + (c.s - there.from) * k,
+            e: here.from + (c.e - there.from) * k,
+          };
+        }),
+      };
+    }),
+  };
+}
+
+export const TUTORIALS: Record<Lang, Tutorial> = {
+  en: inEnglish(en),
+  ml: inEnglish(ml),
+};
 
 export function asLang(value: unknown): Lang {
   return value === "ml" ? "ml" : "en";

@@ -5,8 +5,8 @@ import { LANG_COOKIE, TUTORIALS, asLang } from "@/lib/tutorial";
 
 export const metadata = { title: "Tutorial" };
 
-// Poppins has no Malayalam letters. Only this screen needs them, and
-// only when that language is chosen, so nothing is preloaded.
+// Poppins has no Malayalam letters. Only the captions need them, and
+// only when that audio is chosen, so nothing is preloaded.
 const malayalam = Noto_Sans_Malayalam({
   variable: "--font-malayalam",
   subsets: ["malayalam"],
@@ -16,14 +16,15 @@ const malayalam = Noto_Sans_Malayalam({
 });
 
 /**
- * How to use the dashboard, as a video, in English or Malayalam.
+ * How to use the dashboard, as a video, narrated in English or
+ * Malayalam.
  *
  * `?topic=orders` opens it at that topic. Every screen's help link in
  * the top bar uses that, and so does "Copy link" under the video.
  *
- * The language is a cookie rather than browser storage so the server
- * already knows it: the page arrives in the right one instead of
- * arriving in English and changing.
+ * The audio is a cookie rather than browser storage so the server
+ * already knows it: the page arrives with the right recording instead
+ * of loading one and swapping it for the other.
  */
 export default async function AdminTutorialPage({
   searchParams,

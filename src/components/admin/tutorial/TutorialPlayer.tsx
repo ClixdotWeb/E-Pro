@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/admin/ui";
 import {
   LANG_COOKIE,
+  LANG_NAME,
+  LANGS,
   asLang,
   sameMoment,
   type Lang,
@@ -29,9 +31,10 @@ import { TutorialSidebar } from "./TutorialSidebar";
  * of a picture in the shop; everything around the video follows the
  * theme.
  *
- * Changing language changes the recording, and carries on from the
- * same sentence. What has been watched is counted by topic, so it
- * holds in both.
+ * Changing the audio changes the voice and its captions, and nothing
+ * else: the screen stays in English, like the dashboard it explains.
+ * It carries on from the same sentence. What has been watched is
+ * counted by topic, so it holds in both.
  *
  * What someone has watched is kept in this browser only. It is a
  * bookmark, not a record of anybody.
@@ -93,7 +96,7 @@ export function TutorialPlayer({
   const [lang, setLang] = useState(initialLang);
   const tutorial = tutorials[lang];
   const { topics, duration, thumbs } = tutorial;
-  const s = STRINGS[lang];
+  const s = STRINGS;
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -120,6 +123,7 @@ export function TutorialPlayer({
   const [chrome, setChrome] = useState(true);
   const [hover, setHover] = useState<{ t: number; x: number } | null>(null);
   const [speedOpen, setSpeedOpen] = useState(false);
+  const [audioOpen, setAudioOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [theatre, setTheatre] = useState(false);
   const [help, setHelp] = useState(false);
@@ -134,7 +138,7 @@ export function TutorialPlayer({
   );
   const topic = topics[index];
   const next = topics[index + 1] ?? null;
-  const cue = topic.cues.find((c) => at >= c.s && at < c.e) ?? null;
+  const cue = topic.spoken.find((c) => at >= c.s && at < c.e) ?? null;
 
   /* ---------------- remembering ---------------- */
 
@@ -406,6 +410,7 @@ export function TutorialPlayer({
         escape: () => {
           setHelp(false);
           setSpeedOpen(false);
+          setAudioOpen(false);
         },
       };
       if (!onButton) actions[" "] = toggle;
@@ -496,7 +501,7 @@ export function TutorialPlayer({
 
   /* ---------------- what is on screen ---------------- */
 
-  const showChrome = chrome || !playing || speedOpen || hover !== null;
+  const showChrome = chrome || !playing || speedOpen || audioOpen || hover !== null;
   const leftInTopic = topic.end - at;
   const showNext =
     playing &&
@@ -514,15 +519,10 @@ export function TutorialPlayer({
 
   return (
     <div
-      lang={lang}
-      style={{
-        fontFamily:
-          "var(--font-sans-stack), var(--font-malayalam), sans-serif",
-      }}
     >
     <div className="flex flex-wrap items-start justify-between gap-x-6">
       <PageHeader title={s.title} description={s.about(Math.round(duration / 60))} />
-      <LanguageSwitch lang={lang} label={s.language} onChange={changeLang} />
+      <LanguageSwitch lang={lang} label={s.audio} onChange={changeLang} />
     </div>
 
     <div
@@ -572,7 +572,7 @@ export function TutorialPlayer({
           >
             {/* For the one place our own captions cannot reach: an
                 iPhone's native full-screen player. */}
-            <track key={lang} kind="captions" src={tutorial.captions} srcLang={lang} label={lang === "ml" ? "മലയാളം" : "English"} />
+            <track key={lang} kind="captions" src={tutorial.captions} srcLang={lang} label={LANG_NAME[lang]} />
           </video>
 
           {/* click anywhere to play or pause */}
@@ -651,6 +651,11 @@ export function TutorialPlayer({
           {prefs.captions && cue && started && !ended && !stopped && (
             <p
               aria-hidden
+              lang={lang}
+              style={{
+                fontFamily:
+                  "var(--font-sans-stack), var(--font-malayalam), sans-serif",
+              }}
               className={`pointer-events-none absolute inset-x-0 mx-auto w-fit max-w-[86%] rounded-[8px] bg-black/80 px-3.5 py-2 text-center font-medium leading-snug transition-[bottom] duration-200 ${
                 fullscreen ? "text-[22px]" : "text-[13px] sm:text-[15px]"
               } ${showChrome ? "bottom-[84px]" : "bottom-5"}`}
@@ -830,19 +835,53 @@ export function TutorialPlayer({
 
               <span className="ml-auto flex items-center gap-0.5 sm:gap-1">
                 <ControlButton name="captions" label={`${prefs.captions ? s.captionsOff : s.captionsOn} (C)`} onClick={toggleCaptions} pressed={prefs.captions} />
-                <button
-                  type="button"
-                  onClick={() => changeLang(lang === "en" ? "ml" : "en")}
-                  aria-label={s.switchTo}
-                  title={s.switchTo}
-                  className="h-9 min-w-9 rounded-[6px] px-1.5 text-[13px] font-bold text-white/85 hover:text-white"
-                >
-                  {lang === "en" ? "മ" : "EN"}
-                </button>
                 <span className="relative">
                   <button
                     type="button"
-                    onClick={() => setSpeedOpen((v) => !v)}
+                    onClick={() => {
+                      setAudioOpen((v) => !v);
+                      setSpeedOpen(false);
+                    }}
+                    aria-expanded={audioOpen}
+                    aria-label={`${s.audio}, ${LANG_NAME[lang]}`}
+                    title={s.audio}
+                    className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-[6px] px-1.5 text-[12.5px] font-bold uppercase text-white/85 hover:text-white"
+                  >
+                    <Glyph name="audio" size={18} />
+                    {lang}
+                  </button>
+                  {audioOpen && (
+                    <span className="absolute bottom-11 right-0 w-[148px] overflow-hidden rounded-[10px] border border-white/15 bg-black/95 py-1.5">
+                      <span className="block px-4 pb-1 pt-1.5 text-[11px] text-white/55">
+                        {s.audio}
+                      </span>
+                      {LANGS.map((l) => (
+                        <button
+                          key={l}
+                          type="button"
+                          lang={l}
+                          onClick={() => {
+                            changeLang(l);
+                            setAudioOpen(false);
+                          }}
+                          aria-pressed={l === lang}
+                          className={`block w-full px-4 py-1.5 text-left text-[13px] hover:bg-white/10 ${
+                            l === lang ? "font-bold text-[#00c763]" : "text-white/85"
+                          }`}
+                        >
+                          {LANG_NAME[l]}
+                        </button>
+                      ))}
+                    </span>
+                  )}
+                </span>
+                <span className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSpeedOpen((v) => !v);
+                      setAudioOpen(false);
+                    }}
                     aria-expanded={speedOpen}
                     aria-label={`${s.speed}, ${prefs.speed}×`}
                     title={s.speed}
