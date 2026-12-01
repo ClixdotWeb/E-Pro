@@ -1,6 +1,7 @@
 "use client";
 
 import type { Tutorial } from "@/lib/tutorial";
+import type { Strings } from "@/lib/tutorial/strings";
 
 /** Small pieces the tutorial player is built from. */
 
@@ -129,7 +130,7 @@ export function Thumb({
       aria-hidden
       className={`block aspect-video bg-black ${className}`}
       style={{
-        backgroundImage: "url(/tutorial/thumbs.jpg)",
+        backgroundImage: `url(${thumbs.src})`,
         backgroundSize: `${thumbs.cols * 100}% ${thumbs.rows * 100}%`,
         backgroundPosition: `${(col / (thumbs.cols - 1)) * 100}% ${
           thumbs.rows > 1 ? (row / (thumbs.rows - 1)) * 100 : 0
@@ -139,36 +140,27 @@ export function Thumb({
   );
 }
 
-const SHORTCUTS: [string, string][] = [
-  ["Space or K", "Play or pause"],
-  ["J / L", "Back or forward 10 seconds"],
-  ["← / →", "Back or forward 5 seconds"],
-  ["P / N", "Previous or next topic"],
-  ["0 – 9", "Jump through the video"],
-  ["< / >", "Slower or faster"],
-  ["C", "Captions"],
-  ["M", "Sound"],
-  ["F", "Full screen"],
-  ["T", "Wide view"],
-  ["I", "Small window"],
-  ["?", "Show this list"],
-];
-
-export function Shortcuts({ onClose }: { onClose: () => void }) {
+export function Shortcuts({
+  strings,
+  onClose,
+}: {
+  strings: Strings;
+  onClose: () => void;
+}) {
   return (
     <div
       role="dialog"
-      aria-label="Keyboard shortcuts"
+      aria-label={strings.shortcuts}
       className="absolute inset-0 z-10 grid place-items-center overflow-y-auto bg-black/85 p-5"
       onClick={onClose}
     >
       <div className="w-full max-w-[620px]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <p className="text-[16px] font-bold">Keyboard shortcuts</p>
-          <ControlButton name="close" label="Close" onClick={onClose} />
+          <p className="text-[16px] font-bold">{strings.shortcuts}</p>
+          <ControlButton name="close" label={strings.close} onClick={onClose} />
         </div>
         <dl className="grid gap-x-8 gap-y-2 text-[13px] sm:grid-cols-2">
-          {SHORTCUTS.map(([key, what]) => (
+          {strings.keys.map(([key, what]) => (
             <div key={key} className="flex items-center justify-between gap-4 border-b border-white/10 pb-2">
               <dt className="order-2 whitespace-nowrap rounded-[6px] bg-white/15 px-2 py-0.5 text-[12px] font-bold">
                 {key}

@@ -1,0 +1,13 @@
+Dashboard tutorial - narration voices
+
+English
+  Kokoro-82M, voice af_heart. Apache License 2.0.
+
+Malayalam
+  Piper voice ml_IN-arjun-medium, trained on the IndicTTS Malayalam
+  speech database and distributed with this notice:
+
+  COPYRIGHT 2016 TTS Consortium, TDIL, Meity represented by
+  Hema A Murthy & S Umesh, DEPARTMENT OF Computer Science and
+  Engineering and Electrical Engineering, IIT Madras.
+  ALL RIGHTS RESERVED
