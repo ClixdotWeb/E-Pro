@@ -33,6 +33,13 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      // The dashboard tutorial. Files in public/ are not behind the
+      // sign-in, so at least keep them out of search results. The
+      // orders, people and contact details in the video are made up.
+      {
+        source: "/tutorial/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       {
         source: "/:path*",
         headers: [

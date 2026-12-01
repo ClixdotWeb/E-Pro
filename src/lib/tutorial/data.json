@@ -1,0 +1,1142 @@
+{
+ "duration": 712.27,
+ "thumbs": {
+  "every": 5,
+  "cols": 10,
+  "rows": 15
+ },
+ "topics": [
+  {
+   "id": "welcome",
+   "title": "Welcome",
+   "href": "/admin",
+   "blurb": "What the dashboard is, and how to find your way around it.",
+   "learn": [
+    "Where everything is",
+    "How the menu is grouped",
+    "Light and dark theme"
+   ],
+   "start": 0,
+   "end": 51.6,
+   "cues": [
+    {
+     "s": 2.46,
+     "e": 6.23,
+     "text": "Welcome to your Epro dashboard. In the next few minutes you"
+    },
+    {
+     "s": 6.23,
+     "e": 9.29,
+     "text": "will see every screen, and what each one is for."
+    },
+    {
+     "s": 9.52,
+     "e": 12.49,
+     "text": "The menu on the left is in three main groups."
+    },
+    {
+     "s": 12.49,
+     "e": 15.92,
+     "text": "Selling is for orders and the people who place them."
+    },
+    {
+     "s": 16.14,
+     "e": 21.96,
+     "text": "Catalogue is everything you sell: the devices, the designs, the prices and the stock."
+    },
+    {
+     "s": 22.18,
+     "e": 27.43,
+     "text": "And The site is the rest of the shop: questions, reviews, discounts and settings."
+    },
+    {
+     "s": 27.65,
+     "e": 31.73,
+     "text": "View the shop, at the bottom, takes you to what your customers see."
+    },
+    {
+     "s": 31.96,
+     "e": 34.88,
+     "text": "At the top right you can switch between dark and"
+    },
+    {
+     "s": 34.88,
+     "e": 37.31,
+     "text": "light, whichever is easier on your eyes."
+    },
+    {
+     "s": 37.81,
+     "e": 41.08,
+     "text": "And Watch how this works opens the right part of this"
+    },
+    {
+     "s": 41.08,
+     "e": 43.43,
+     "text": "tutorial, whichever screen you are on."
+    },
+    {
+     "s": 43.65,
+     "e": 47.11,
+     "text": "Sign out is at the end. Use it whenever you share a"
+    },
+    {
+     "s": 47.11,
+     "e": 50.23,
+     "text": "computer. Now, let us start with the Overview."
+    }
+   ]
+  },
+  {
+   "id": "overview",
+   "title": "Overview",
+   "href": "/admin",
+   "blurb": "Your starting point each day: what is happening and what needs fixing.",
+   "learn": [
+    "Read the four numbers",
+    "Use the Needs your attention list",
+    "Jump to the latest orders"
+   ],
+   "start": 51.6,
+   "end": 101.03,
+   "cues": [
+    {
+     "s": 54.07,
+     "e": 56.69,
+     "text": "The Overview is the first thing you see."
+    },
+    {
+     "s": 56.69,
+     "e": 59.83,
+     "text": "It answers two questions: how is the shop doing,"
+    },
+    {
+     "s": 59.83,
+     "e": 61.4,
+     "text": "and what needs me today?"
+    },
+    {
+     "s": 61.63,
+     "e": 65.05,
+     "text": "These four tiles are the summary. Products you have,"
+    },
+    {
+     "s": 65.05,
+     "e": 68.87,
+     "text": "options a customer can buy right now, orders placed today,"
+    },
+    {
+     "s": 68.87,
+     "e": 71.18,
+     "text": "and how many things need attention."
+    },
+    {
+     "s": 71.4,
+     "e": 76.15,
+     "text": "An orange tile is asking for attention. A green one is good news."
+    },
+    {
+     "s": 76.37,
+     "e": 79.82,
+     "text": "Below is your to-do list. The number tells you how many,"
+    },
+    {
+     "s": 79.82,
+     "e": 85.12,
+     "text": "the sentence tells you why it matters, and clicking it opens the screen that fixes it."
+    },
+    {
+     "s": 85.35,
+     "e": 87.74,
+     "text": "Here, some options have no price yet,"
+    },
+    {
+     "s": 87.74,
+     "e": 92.6,
+     "text": "so customers cannot buy them. One click would take you straight to Pricing."
+    },
+    {
+     "s": 92.82,
+     "e": 95.17,
+     "text": "Further down are your latest orders."
+    },
+    {
+     "s": 95.17,
+     "e": 99.67,
+     "text": "Click any of them to open it, or choose All orders for the full list."
+    }
+   ]
+  },
+  {
+   "id": "orders",
+   "title": "Orders",
+   "href": "/admin/orders",
+   "blurb": "From a new order to a delivered parcel, one button at a time.",
+   "learn": [
+    "See what still needs doing",
+    "Find what to cut and where to send it",
+    "Move an order through its four steps",
+    "Add tracking, or cancel"
+   ],
+   "start": 101.03,
+   "end": 177.2,
+   "cues": [
+    {
+     "s": 103.49,
+     "e": 105.52,
+     "text": "Orders is where the work happens."
+    },
+    {
+     "s": 105.52,
+     "e": 110.27,
+     "text": "The line at the top says how many are still waiting to be cut and dispatched."
+    },
+    {
+     "s": 110.5,
+     "e": 112.54,
+     "text": "The colour tells you the stage."
+    },
+    {
+     "s": 112.54,
+     "e": 115.97,
+     "text": "Orange still needs you, green is on its way or done,"
+    },
+    {
+     "s": 115.97,
+     "e": 117.42,
+     "text": "and red was cancelled."
+    },
+    {
+     "s": 117.65,
+     "e": 119.7,
+     "text": "Click an order to open it."
+    },
+    {
+     "s": 119.92,
+     "e": 122.47,
+     "text": "What to cut and pack lists the device,"
+    },
+    {
+     "s": 122.47,
+     "e": 125.7,
+     "text": "the material, and the design the customer chose."
+    },
+    {
+     "s": 125.7,
+     "e": 127.44,
+     "text": "This is your cutting list."
+    },
+    {
+     "s": 127.67,
+     "e": 131.66,
+     "text": "The address is on the right, with a phone number for the courier."
+    },
+    {
+     "s": 131.66,
+     "e": 136.07,
+     "text": "Payment is underneath. Check that it says Paid before you start cutting."
+    },
+    {
+     "s": 136.3,
+     "e": 140.35,
+     "text": "Now the important part. Every order has one green button,"
+    },
+    {
+     "s": 140.35,
+     "e": 144.33,
+     "text": "and it always names the next step. First, Confirm order."
+    },
+    {
+     "s": 144.56,
+     "e": 147.78,
+     "text": "Then Start cutting, when you send it to the plotter."
+    },
+    {
+     "s": 148.01,
+     "e": 150.85,
+     "text": "When the parcel leaves, choose Mark as shipped."
+    },
+    {
+     "s": 150.85,
+     "e": 153.74,
+     "text": "It asks for the courier and the tracking number,"
+    },
+    {
+     "s": 153.74,
+     "e": 155.91,
+     "text": "so add them now while you have them."
+    },
+    {
+     "s": 156.14,
+     "e": 158.78,
+     "text": "And when it arrives, Mark as delivered."
+    },
+    {
+     "s": 158.78,
+     "e": 162.44,
+     "text": "The steps only go forward, so click once you are sure."
+    },
+    {
+     "s": 162.67,
+     "e": 165.78,
+     "text": "Every step is written into History with the time,"
+    },
+    {
+     "s": 165.78,
+     "e": 168.37,
+     "text": "which helps when a customer calls to ask."
+    },
+    {
+     "s": 168.59,
+     "e": 171.56,
+     "text": "Cancel order is there until it is delivered."
+    },
+    {
+     "s": 171.56,
+     "e": 173.73,
+     "text": "It does not refund the customer,"
+    },
+    {
+     "s": 173.73,
+     "e": 175.82,
+     "text": "so return the money separately."
+    }
+   ]
+  },
+  {
+   "id": "customers",
+   "title": "Customers",
+   "href": "/admin/customers",
+   "blurb": "Everyone with an account, and who may use this dashboard.",
+   "learn": [
+    "Find a customer",
+    "Give someone access",
+    "Take access away"
+   ],
+   "start": 177.2,
+   "end": 216.6,
+   "cues": [
+    {
+     "s": 179.68,
+     "e": 182.24,
+     "text": "Customers lists everyone with an account:"
+    },
+    {
+     "s": 182.24,
+     "e": 186.87,
+     "text": "how to reach them, how many orders they have placed, and when they joined."
+    },
+    {
+     "s": 187.09,
+     "e": 190.99,
+     "text": "Search by name, email or phone. Just start typing."
+    },
+    {
+     "s": 191.21,
+     "e": 194.17,
+     "text": "This is also where you let someone help you."
+    },
+    {
+     "s": 194.17,
+     "e": 197.99,
+     "text": "Change Dashboard access from No access to Staff or Admin."
+    },
+    {
+     "s": 198.21,
+     "e": 201.82,
+     "text": "Be careful who you choose. At the moment Staff and Admin"
+    },
+    {
+     "s": 201.82,
+     "e": 204.46,
+     "text": "can both open and change everything here."
+    },
+    {
+     "s": 204.69,
+     "e": 209.46,
+     "text": "To take access away, set it back to No access. It works straight away."
+    },
+    {
+     "s": 209.68,
+     "e": 215.23,
+     "text": "And you cannot lock yourself out. The dashboard refuses to remove the last admin."
+    }
+   ]
+  },
+  {
+   "id": "categories",
+   "title": "Categories",
+   "href": "/admin/categories",
+   "blurb": "The tiles on your homepage: Phone, Camera, Lens and so on.",
+   "learn": [
+    "Add a category",
+    "Change the homepage order",
+    "Edit the tile, name and sentence"
+   ],
+   "start": 216.6,
+   "end": 260.4,
+   "cues": [
+    {
+     "s": 219.06,
+     "e": 222.58,
+     "text": "Categories are the kinds of device you cut skins for."
+    },
+    {
+     "s": 222.58,
+     "e": 224.97,
+     "text": "Each one is a tile on your homepage,"
+    },
+    {
+     "s": 224.97,
+     "e": 226.43,
+     "text": "and a page of its own."
+    },
+    {
+     "s": 226.66,
+     "e": 231.61,
+     "text": "To add one, type its name the way a customer would say it, then press Add."
+    },
+    {
+     "s": 231.83,
+     "e": 235.66,
+     "text": "The arrows change the order of the tiles on the homepage."
+    },
+    {
+     "s": 238.96,
+     "e": 242.49,
+     "text": "The pencil opens the details: the picture on the tile,"
+    },
+    {
+     "s": 242.49,
+     "e": 247.06,
+     "text": "the name, the sentence on the page, and whether the tile shows at all."
+    },
+    {
+     "s": 247.28,
+     "e": 251.63,
+     "text": "Save keeps your changes. Cancel leaves everything as it was."
+    },
+    {
+     "s": 251.85,
+     "e": 255.74,
+     "text": "A category that still has devices in it cannot be deleted,"
+    },
+    {
+     "s": 255.74,
+     "e": 259.03,
+     "text": "so you cannot lose a whole catalogue by accident."
+    }
+   ]
+  },
+  {
+   "id": "devices",
+   "title": "Devices",
+   "href": "/admin/models?category=camera",
+   "blurb": "Every model you cut for, and how to add a new one the day it launches.",
+   "learn": [
+    "Find a model",
+    "Add a new model with its skins",
+    "Switch off or delete"
+   ],
+   "start": 260.4,
+   "end": 313.67,
+   "cues": [
+    {
+     "s": 262.88,
+     "e": 265.81,
+     "text": "Devices is every single model you cut for."
+    },
+    {
+     "s": 265.81,
+     "e": 270.98,
+     "text": "Pick a category at the top, and its models appear below, grouped by brand."
+    },
+    {
+     "s": 271.21,
+     "e": 274.01,
+     "text": "There can be hundreds, so use the search."
+    },
+    {
+     "s": 274.24,
+     "e": 277.05,
+     "text": "When a new model launches, add it yourself."
+    },
+    {
+     "s": 277.05,
+     "e": 279.99,
+     "text": "Press Add, then type the brand and the model."
+    },
+    {
+     "s": 280.22,
+     "e": 285.14,
+     "text": "Leave this box ticked. The new model gets the same skins as the rest of its"
+    },
+    {
+     "s": 285.14,
+     "e": 289.14,
+     "text": "category, at the usual price, so it can be bought right away."
+    },
+    {
+     "s": 289.37,
+     "e": 293.82,
+     "text": "Then press Add device, and check the price and the stock afterwards."
+    },
+    {
+     "s": 294.05,
+     "e": 297.5,
+     "text": "Each row shows how many of its skins are on sale."
+    },
+    {
+     "s": 297.5,
+     "e": 301.23,
+     "text": "View opens its page in the shop, and Edit renames it."
+    },
+    {
+     "s": 301.46,
+     "e": 307.14,
+     "text": "If you stop selling one, choose Switch off. It leaves the shop but keeps its history."
+    },
+    {
+     "s": 307.14,
+     "e": 312.28,
+     "text": "Deleting removes its skins too, and is refused if anyone has ever ordered it."
+    }
+   ]
+  },
+  {
+   "id": "designs",
+   "title": "Designs",
+   "href": "/admin/designs",
+   "blurb": "The artwork customers choose: photos, collections and where they show.",
+   "learn": [
+    "Add a design",
+    "Choose which devices it shows on",
+    "Group designs into collections",
+    "Hide without deleting"
+   ],
+   "start": 313.67,
+   "end": 372.7,
+   "cues": [
+    {
+     "s": 316.14,
+     "e": 321.21,
+     "text": "Designs is your artwork: the patterns and textures a customer picks from."
+    },
+    {
+     "s": 321.43,
+     "e": 323.54,
+     "text": "They are grouped into collections."
+    },
+    {
+     "s": 323.54,
+     "e": 326.2,
+     "text": "Each collection shows on every device page,"
+    },
+    {
+     "s": 326.2,
+     "e": 328.43,
+     "text": "so give it a good picture with Edit."
+    },
+    {
+     "s": 328.67,
+     "e": 332.84,
+     "text": "Need a new collection? Type its name here and press Add kind."
+    },
+    {
+     "s": 333.06,
+     "e": 335.84,
+     "text": "To add artwork, press Add a design."
+    },
+    {
+     "s": 336.07,
+     "e": 338.75,
+     "text": "Start with a photograph. It is required."
+    },
+    {
+     "s": 338.75,
+     "e": 343.37,
+     "text": "More photos are optional, and show as thumbnails beside the main one."
+    },
+    {
+     "s": 343.59,
+     "e": 346.96,
+     "text": "Give it a name, and choose the kind of design it is."
+    },
+    {
+     "s": 347.19,
+     "e": 349.4,
+     "text": "Cut for decides where it appears."
+    },
+    {
+     "s": 349.4,
+     "e": 351.47,
+     "text": "Pick the devices, or pick none,"
+    },
+    {
+     "s": 351.47,
+     "e": 353.34,
+     "text": "and it shows on all of them."
+    },
+    {
+     "s": 353.58,
+     "e": 356.54,
+     "text": "You can add an extra charge for special artwork,"
+    },
+    {
+     "s": 356.54,
+     "e": 360.85,
+     "text": "and untick Show it on the shop to keep it private until you are ready."
+    },
+    {
+     "s": 361.08,
+     "e": 363.01,
+     "text": "I will cancel this one."
+    },
+    {
+     "s": 363.23,
+     "e": 367.84,
+     "text": "Under each design, Hide takes it off the shop and Show brings it back."
+    },
+    {
+     "s": 367.84,
+     "e": 371.33,
+     "text": "Delete cannot be undone, so Hide is the safer choice."
+    }
+   ]
+  },
+  {
+   "id": "products",
+   "title": "Products",
+   "href": "/admin/products",
+   "blurb": "The materials and coverages you sell, and how to add one.",
+   "learn": [
+    "Search and filter",
+    "Add a product",
+    "Draft or Live"
+   ],
+   "start": 372.7,
+   "end": 434.5,
+   "cues": [
+    {
+     "s": 375.17,
+     "e": 377.96,
+     "text": "A product is a material or a coverage,"
+    },
+    {
+     "s": 377.96,
+     "e": 380.38,
+     "text": "like Camera Skins in Korean Skin."
+    },
+    {
+     "s": 380.38,
+     "e": 383.47,
+     "text": "Its options are the models it is sold for."
+    },
+    {
+     "s": 383.69,
+     "e": 388.01,
+     "text": "Search by name, or use these filters to find the ones with a"
+    },
+    {
+     "s": 388.01,
+     "e": 391.47,
+     "text": "problem: no photo, an odd price, or no category."
+    },
+    {
+     "s": 391.69,
+     "e": 396.34,
+     "text": "Click a row, or its pencil, to edit it. Add product starts a new one."
+    },
+    {
+     "s": 396.57,
+     "e": 401.1,
+     "text": "You only need a name and one priced option. Everything else can wait."
+    },
+    {
+     "s": 401.33,
+     "e": 404.49,
+     "text": "The bar at the bottom always says what is missing."
+    },
+    {
+     "s": 404.49,
+     "e": 406.95,
+     "text": "When it is ready, the button lights up."
+    },
+    {
+     "s": 407.18,
+     "e": 412.28,
+     "text": "Photos cannot be uploaded on this screen yet. Use Designs for new artwork."
+    },
+    {
+     "s": 412.51,
+     "e": 416.41,
+     "text": "Where it belongs decides which device pages it appears on."
+    },
+    {
+     "s": 416.41,
+     "e": 420.59,
+     "text": "Do not leave it empty, or customers browsing will not find it."
+    },
+    {
+     "s": 420.82,
+     "e": 423.73,
+     "text": "What people can buy is the list of options,"
+    },
+    {
+     "s": 423.73,
+     "e": 427.72,
+     "text": "one row each, with a price in rupees and how many you have."
+    },
+    {
+     "s": 427.94,
+     "e": 433.12,
+     "text": "And Visibility. Draft keeps it private while you work. Live puts it in the shop."
+    }
+   ]
+  },
+  {
+   "id": "pricing",
+   "title": "Pricing",
+   "href": "/admin/pricing",
+   "blurb": "Change the price of many models at once, safely.",
+   "learn": [
+    "Understand price groups",
+    "Change a price for a whole group",
+    "Move one model to another group"
+   ],
+   "start": 434.5,
+   "end": 483.03,
+   "cues": [
+    {
+     "s": 436.96,
+     "e": 441.44,
+     "text": "Pricing saves you hours. Models that cost the same are put into one"
+    },
+    {
+     "s": 441.44,
+     "e": 444.91,
+     "text": "group, so you change one number instead of hundreds."
+    },
+    {
+     "s": 445.13,
+     "e": 451.38,
+     "text": "Not on sale means there is no price yet. Type one, save, and those models go on sale."
+    },
+    {
+     "s": 451.62,
+     "e": 454.77,
+     "text": "Choose a category, then find the group you want."
+    },
+    {
+     "s": 454.99,
+     "e": 460.56,
+     "text": "Type the new price in rupees. Save prices wakes up as soon as something changes."
+    },
+    {
+     "s": 460.79,
+     "e": 464.17,
+     "text": "Before anything changes, it asks you to confirm how"
+    },
+    {
+     "s": 464.17,
+     "e": 467.01,
+     "text": "many models are affected. Read that number."
+    },
+    {
+     "s": 467.24,
+     "e": 470.07,
+     "text": "Done. The shop is updated straight away."
+    },
+    {
+     "s": 470.3,
+     "e": 474.29,
+     "text": "Show models opens the list. If one model belongs somewhere"
+    },
+    {
+     "s": 474.29,
+     "e": 477.87,
+     "text": "else, use Move to, and it takes that group’s prices."
+    },
+    {
+     "s": 478.09,
+     "e": 481.67,
+     "text": "Not sure which group a model is in? Search for it here."
+    }
+   ]
+  },
+  {
+   "id": "stock",
+   "title": "Stock",
+   "href": "/admin/stock",
+   "blurb": "Keep the counts right so nobody buys what you do not have.",
+   "learn": [
+    "Spot what is out or low",
+    "Show only what needs restocking",
+    "Type counts and save"
+   ],
+   "start": 483.03,
+   "end": 521.53,
+   "cues": [
+    {
+     "s": 485.5,
+     "e": 488.17,
+     "text": "Stock is how many of each option you have."
+    },
+    {
+     "s": 488.17,
+     "e": 491.78,
+     "text": "These three counts show what is out, what is running low,"
+    },
+    {
+     "s": 491.78,
+     "e": 493.75,
+     "text": "and the total for this product."
+    },
+    {
+     "s": 493.98,
+     "e": 498.15,
+     "text": "Pick a product from the list, and search for a model if you need to."
+    },
+    {
+     "s": 498.38,
+     "e": 501.56,
+     "text": "Only what needs restocking hides everything that is"
+    },
+    {
+     "s": 501.56,
+     "e": 504.18,
+     "text": "fine, and leaves you with a shopping list."
+    },
+    {
+     "s": 504.4,
+     "e": 507.14,
+     "text": "Type the new numbers straight into the list."
+    },
+    {
+     "s": 507.14,
+     "e": 510.18,
+     "text": "You can change as many as you like before saving."
+    },
+    {
+     "s": 510.4,
+     "e": 513.9,
+     "text": "Then press Save stock, or Discard to start again."
+    },
+    {
+     "s": 514.18,
+     "e": 520.15,
+     "text": "An option at zero cannot be bought. Set a number above zero and it goes back on sale."
+    }
+   ]
+  },
+  {
+   "id": "faq",
+   "title": "FAQ",
+   "href": "/admin/faq",
+   "blurb": "Answer a question once, for every customer.",
+   "learn": [
+    "Add a question",
+    "Choose where it shows",
+    "Put the important ones first"
+   ],
+   "start": 521.53,
+   "end": 553.37,
+   "cues": [
+    {
+     "s": 524.01,
+     "e": 527.22,
+     "text": "The FAQ is the list of questions on your shop."
+    },
+    {
+     "s": 527.22,
+     "e": 530.36,
+     "text": "A good answer here saves you a message later."
+    },
+    {
+     "s": 530.58,
+     "e": 534.76,
+     "text": "Press Add a question, and write it the way a customer would ask it."
+    },
+    {
+     "s": 535.39,
+     "e": 539.47,
+     "text": "Then the answer. Leave a blank line to start a new paragraph."
+    },
+    {
+     "s": 540.6,
+     "e": 543.42,
+     "text": "A section groups questions under a heading."
+    },
+    {
+     "s": 543.42,
+     "e": 547.28,
+     "text": "Tick this box to show the question on the homepage as well."
+    },
+    {
+     "s": 547.51,
+     "e": 552.01,
+     "text": "The arrows decide the order. Put the most common questions at the top."
+    }
+   ]
+  },
+  {
+   "id": "reviews",
+   "title": "Reviews",
+   "href": "/admin/reviews",
+   "blurb": "Decide which reviews appear on the shop.",
+   "learn": [
+    "Read what is waiting",
+    "Publish or hide",
+    "Delete spam"
+   ],
+   "start": 553.37,
+   "end": 583.93,
+   "cues": [
+    {
+     "s": 555.84,
+     "e": 558.29,
+     "text": "Reviews protects your product pages."
+    },
+    {
+     "s": 558.29,
+     "e": 562.11,
+     "text": "Nothing a customer writes is shown until you publish it."
+    },
+    {
+     "s": 562.33,
+     "e": 567.58,
+     "text": "Waiting for you is the pile to read. Published and All are the other two tabs."
+    },
+    {
+     "s": 567.82,
+     "e": 570.17,
+     "text": "Happy with one? Press Publish."
+    },
+    {
+     "s": 570.4,
+     "e": 575.8,
+     "text": "Changed your mind? Open Published and press Hide. Use the bin only for spam."
+    },
+    {
+     "s": 576.03,
+     "e": 579.47,
+     "text": "One thing to know: the shop has no review form yet,"
+    },
+    {
+     "s": 579.47,
+     "e": 582.56,
+     "text": "so this screen stays empty until one is added."
+    }
+   ]
+  },
+  {
+   "id": "discounts",
+   "title": "Discounts",
+   "href": "/admin/discounts",
+   "blurb": "Create codes for money off or free shipping.",
+   "learn": [
+    "The three kinds of code",
+    "Set limits",
+    "Turn a code on or off"
+   ],
+   "start": 583.93,
+   "end": 627.8,
+   "cues": [
+    {
+     "s": 586.41,
+     "e": 589.7,
+     "text": "Discounts are codes a customer types to pay less."
+    },
+    {
+     "s": 589.7,
+     "e": 592.12,
+     "text": "There are three kinds: a percentage,"
+    },
+    {
+     "s": 592.12,
+     "e": 594.33,
+     "text": "a fixed amount, or free shipping."
+    },
+    {
+     "s": 594.56,
+     "e": 598.66,
+     "text": "Please note this message. The checkout has no box for codes yet,"
+    },
+    {
+     "s": 598.66,
+     "e": 603.78,
+     "text": "so you can prepare them here, but customers cannot use them until that is added."
+    },
+    {
+     "s": 604.01,
+     "e": 608.08,
+     "text": "Press New code, and choose something short and easy to remember."
+    },
+    {
+     "s": 608.31,
+     "e": 611.21,
+     "text": "Pick the kind, and how much it takes off."
+    },
+    {
+     "s": 611.44,
+     "e": 614.63,
+     "text": "You can also set the smallest order it works on,"
+    },
+    {
+     "s": 614.63,
+     "e": 616.88,
+     "text": "and how many times it can be used."
+    },
+    {
+     "s": 616.88,
+     "e": 618.94,
+     "text": "Leave those empty for no limit."
+    },
+    {
+     "s": 619.17,
+     "e": 621.05,
+     "text": "Create code saves it."
+    },
+    {
+     "s": 621.34,
+     "e": 626.44,
+     "text": "The switch turns a code off without losing it, and Used shows how popular it is."
+    }
+   ]
+  },
+  {
+   "id": "settings",
+   "title": "Settings",
+   "href": "/admin/settings",
+   "blurb": "Shipping, tax, contact details and homepage pictures.",
+   "learn": [
+    "Set shipping and GST",
+    "Change contact details",
+    "Replace homepage media",
+    "Check the shop is working"
+   ],
+   "start": 627.8,
+   "end": 679.03,
+   "cues": [
+    {
+     "s": 630.26,
+     "e": 634.49,
+     "text": "Settings holds the rules for the whole shop, so take your time here."
+    },
+    {
+     "s": 634.71,
+     "e": 638.21,
+     "text": "Shipping and tax come first: the delivery charge,"
+    },
+    {
+     "s": 638.21,
+     "e": 641.07,
+     "text": "the amount above which delivery is free,"
+    },
+    {
+     "s": 641.07,
+     "e": 644.29,
+     "text": "and GST, which is already inside your prices."
+    },
+    {
+     "s": 644.51,
+     "e": 648.91,
+     "text": "Next, where enquiries go. Every Ask button on the shop opens a chat"
+    },
+    {
+     "s": 648.91,
+     "e": 652.33,
+     "text": "with this WhatsApp number, so make sure it is yours."
+    },
+    {
+     "s": 652.56,
+     "e": 656.25,
+     "text": "Homepage banners is where you replace the video and the"
+    },
+    {
+     "s": 656.25,
+     "e": 659.68,
+     "text": "photos. Upload the new file, then remember to save."
+    },
+    {
+     "s": 659.91,
+     "e": 663.98,
+     "text": "Below that are the words on your product pages, and the footer."
+    },
+    {
+     "s": 664.21,
+     "e": 667.63,
+     "text": "Nothing changes until you press Save settings."
+    },
+    {
+     "s": 667.86,
+     "e": 670.69,
+     "text": "And at the very bottom: is the shop working?"
+    },
+    {
+     "s": 670.69,
+     "e": 674.24,
+     "text": "It checks the database, the payments and the catalogue."
+    },
+    {
+     "s": 674.24,
+     "e": 677.66,
+     "text": "Green is good. Orange means something is still to do."
+    }
+   ]
+  },
+  {
+   "id": "routine",
+   "title": "Your daily routine",
+   "href": "/admin",
+   "blurb": "Five minutes each morning that keep the shop running.",
+   "learn": [
+    "A simple daily checklist",
+    "Where to find help again"
+   ],
+   "start": 679.03,
+   "end": 712.27,
+   "cues": [
+    {
+     "s": 681.5,
+     "e": 686.73,
+     "text": "That is every screen. To finish, here is a simple routine for each morning."
+    },
+    {
+     "s": 686.96,
+     "e": 691.04,
+     "text": "First, open the Overview and read what needs your attention."
+    },
+    {
+     "s": 691.25,
+     "e": 695.33,
+     "text": "Second, go to Orders, and move each one to its next step."
+    },
+    {
+     "s": 695.56,
+     "e": 699.28,
+     "text": "Third, look at Stock, and top up anything that is low."
+    },
+    {
+     "s": 699.5,
+     "e": 703.93,
+     "text": "And once a week, add new models in Devices, and check your prices."
+    },
+    {
+     "s": 704.15,
+     "e": 707.03,
+     "text": "You can come back to this tutorial at any time,"
+    },
+    {
+     "s": 707.03,
+     "e": 709.49,
+     "text": "and jump straight to the topic you need."
+    },
+    {
+     "s": 709.49,
+     "e": 710.9,
+     "text": "Thank you for watching."
+    }
+   ]
+  }
+ ]
+}

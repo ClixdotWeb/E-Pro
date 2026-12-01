@@ -133,6 +133,16 @@ const NAV: { href: string; label: string; icon: React.ReactNode }[] = [
     ),
   },
   {
+    href: "/admin/tutorial",
+    label: "Tutorial",
+    icon: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M10 8.5l5.5 3.5-5.5 3.5z" />
+      </>
+    ),
+  },
+  {
     href: "/admin/settings",
     label: "Settings",
     icon: (
@@ -145,9 +155,10 @@ const NAV: { href: string; label: string; icon: React.ReactNode }[] = [
 ];
 
 /**
- * Thirteen destinations is too many to scan as one list, so they sit
+ * Fourteen destinations is too many to scan as one list, so they sit
  * in the three jobs the dashboard actually does: take the money,
- * keep the catalogue right, and look after the rest of the site.
+ * keep the catalogue right, and look after the rest of the site -
+ * with the tutorial that explains all of it on its own at the end.
  *
  * Grouped by href rather than by restructuring NAV, so the icons stay
  * where they are and adding a screen is one line in one place.
@@ -171,6 +182,10 @@ const GROUPS: { title: string; hrefs: string[] }[] = [
   {
     title: "The site",
     hrefs: ["/admin/faq", "/admin/reviews", "/admin/discounts", "/admin/settings"],
+  },
+  {
+    title: "Help",
+    hrefs: ["/admin/tutorial"],
   },
 ];
 

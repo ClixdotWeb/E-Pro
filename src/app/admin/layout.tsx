@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { TutorialLink } from "@/components/admin/TutorialLink";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { currentStaff, isStaffRole } from "@/auth";
@@ -54,12 +55,13 @@ export default async function AdminLayout({
   if (!isStaffRole(me.role) && staffCount > 0) return <NotStaff />;
 
   return (
-    <div className="flex min-h-screen bg-surface-0">
+    <div className="flex min-h-screen flex-col bg-surface-0 md:flex-row">
       <AdminNav />
 
       <div className="flex min-w-0 flex-1 flex-col">
         {staffCount === 0 && <NoStaffYet />}
         <header className="flex items-center justify-end gap-4 border-b border-hairline px-5 py-3 md:px-10">
+          <TutorialLink />
           <span className="text-[13px] text-text-mid">
             {me.name ?? me.email}
           </span>
