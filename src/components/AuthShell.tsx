@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 /**
  * Shared frame for /login, /register and /forgot-password.
@@ -134,14 +136,7 @@ export function AuthShell({
                 aria-label="Epro Gadgets, home"
                 className="lg:hidden"
               >
-                <Image
-                  src="/brand/Epro_LOGO_LIGHT-01.png"
-                  alt="Epro Gadgets"
-                  width={2833}
-                  height={942}
-                  className="h-[24px] w-auto"
-                  priority
-                />
+                <Logo className="h-[24px] w-auto" />
               </Link>
 
               <Link
@@ -153,6 +148,7 @@ export function AuthShell({
                 </svg>
                 Back to the shop
               </Link>
+              <ThemeToggle className="-my-2 -ml-2" />
             </div>
 
             <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col justify-center py-8">

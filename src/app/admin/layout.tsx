@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { currentStaff, isStaffRole } from "@/auth";
 import { db } from "@/lib/db";
@@ -62,6 +63,7 @@ export default async function AdminLayout({
           <span className="text-[13px] text-text-mid">
             {me.name ?? me.email}
           </span>
+          <ThemeToggle />
           <SignOutButton />
         </header>
         <main id="main" className="flex-1 px-5 py-8 md:px-10 md:py-10">

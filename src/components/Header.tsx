@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { FINISH_LABEL } from "@/lib/catalog-shared";
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
+
 /**
  * The header only needs a slug and, where it is known, how many
  * options are in that category. The 404 renders above the shop layout
@@ -88,7 +90,7 @@ function SkinDropdown({ open, menu }: { open: boolean; menu: SkinMenu }) {
 
   return (
     <div className="absolute left-0 top-full z-50 hidden w-[400px] pt-2 lg:block">
-      <div className="overflow-hidden rounded-lg bg-[#4a4a4a] py-2 shadow-pop">
+      <div className="overflow-hidden rounded-lg bg-menu py-2 shadow-pop light:border light:border-hairline">
         {menu.map((item) => {
           const href = `/skins/${item.slug}`;
 
@@ -96,13 +98,13 @@ function SkinDropdown({ open, menu }: { open: boolean; menu: SkinMenu }) {
             <Link
               key={item.slug}
               href={href}
-              className="block px-6 py-3 text-[19px] font-bold text-white transition-colors hover:text-accent"
+              className="block px-6 py-3 text-[19px] font-bold text-text-hi transition-colors hover:text-accent"
             >
               {item.label}
             </Link>
           ) : (
             <details key={item.slug} className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-6 py-3 text-[19px] font-bold text-white marker:content-none hover:text-accent">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-6 py-3 text-[19px] font-bold text-text-hi marker:content-none hover:text-accent">
                 {item.label}
                 <svg
                   width="20"
@@ -125,7 +127,7 @@ function SkinDropdown({ open, menu }: { open: boolean; menu: SkinMenu }) {
                   <li key={f.label}>
                     <Link
                       href={f.href}
-                      className="block py-1.5 text-[15px] text-white/75 transition-colors hover:text-white"
+                      className="block py-1.5 text-[15px] text-text-hi/75 transition-colors hover:text-text-hi"
                     >
                       {f.label}
                     </Link>
@@ -215,7 +217,7 @@ export function Header({
           </button>
 
           <Link href="/" className="flex items-center gap-2 shrink-0">
-            <Logo />
+            <Logo className={LOGO_SIZE} />
           </Link>
 
           {/* desktop nav - centred */}
@@ -262,6 +264,7 @@ export function Header({
           </nav>
 
           <div className="ml-auto flex items-center gap-1">
+            <ThemeToggle />
             <Link
               href="/search"
               className="rounded-[var(--r-sm)] p-2 text-text-mid hover:text-text-hi"
@@ -304,7 +307,7 @@ export function Header({
           />
           <div className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto border-r border-hairline bg-surface-1">
             <div className="flex h-[var(--header-h)] shrink-0 items-center justify-between border-b border-hairline px-4">
-              <Logo />
+              <Logo className={LOGO_SIZE} />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
@@ -394,21 +397,9 @@ export function Header({
   );
 }
 
-function Logo() {
-  // The real mark, as served by the live theme (light-on-dark, 2833x942).
-  // The theme sizes it by WIDTH, not height:
-  //   --logo-width-mobile: 90px; --logo-width-desktop: 100px
-  return (
-    <Image
-      src="/brand/Epro_LOGO_LIGHT-01.png"
-      alt="Epro Gadgets"
-      width={2833}
-      height={942}
-      priority
-      className="w-[90px] md:w-[100px]"
-    />
-  );
-}
+// The theme sizes the logo by WIDTH, not height:
+//   --logo-width-mobile: 90px; --logo-width-desktop: 100px
+const LOGO_SIZE = "w-[90px] md:w-[100px]";
 
 const PATHS = {
   menu: "M3 6h18M3 12h18M3 18h18",

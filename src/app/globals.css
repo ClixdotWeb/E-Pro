@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `light:` utilities, for the few things a token cannot express. */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
 /* ============================================================
    Epro Gadgets design tokens
 
@@ -42,6 +45,15 @@
   --accent-hover: #00bd5b;
   --accent-ink: #ffffff;
   --accent-soft: rgba(0, 164, 79, 0.15);
+  /* green as TEXT; only differs from --accent in light mode */
+  --accent-text: #00a44f;
+
+  /* the Skin dropdown */
+  --menu: #4a4a4a;
+  /* the glow behind the current nav link */
+  --nav-glow: 0 0 14px rgba(0, 164, 79, 0.85), 0 1px 3px rgba(0, 0, 0, 0.9);
+  /* the sheen that sweeps across loading skeletons */
+  --sheen: rgba(255, 255, 255, 0.06);
 
   /* status */
   --success: #00a44f;
@@ -66,8 +78,13 @@
   --header-h: 92px;
 }
 
-/* Light mode mirrors the theme's color-scheme-2. Opt-in, because the
-   logo is a light-on-dark mark and the storefront runs dark. */
+/* Light mode mirrors the theme's color-scheme-2. Opt-in, through the
+   header toggle (components/ThemeToggle): the storefront runs dark
+   until someone asks otherwise.
+
+   The text steps are stronger than the theme's 60% and 40%, and green,
+   red and amber are darker as text. On white the originals fall well
+   short of the 4.5:1 that small text needs. */
 :root[data-theme="light"] {
   --surface-0: #ffffff;
   --surface-1: #f7f7f8;
@@ -79,13 +96,22 @@
   --hairline-strong: rgba(9, 12, 38, 0.24);
 
   --text-hi: #1f1f21;
-  --text-mid: rgba(31, 31, 33, 0.6);
-  --text-low: rgba(31, 31, 33, 0.4);
+  --text-mid: rgba(31, 31, 33, 0.76);
+  --text-low: rgba(31, 31, 33, 0.68);
 
   --accent: #00a44f;
   --accent-hover: #008a42;
   --accent-ink: #ffffff;
   --accent-soft: rgba(0, 164, 79, 0.1);
+  --accent-text: #006e35;
+
+  --success: #006e35;
+  --danger: #b52a21;
+  --warning: #8a5000;
+
+  --menu: #ffffff;
+  --nav-glow: none;
+  --sheen: rgba(9, 12, 38, 0.05);
 
   --shadow-card: 0 1px 2px rgba(9, 12, 38, 0.06), 0 8px 24px rgba(9, 12, 38, 0.06);
   --shadow-pop: 0 12px 48px rgba(9, 12, 38, 0.14);
@@ -108,6 +134,10 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  /* text-accent only: bg-accent and border-accent keep --accent */
+  --text-color-accent: var(--accent-text);
+
+  --color-menu: var(--menu);
 
   --color-success: var(--success);
   --color-danger: var(--danger);
@@ -253,7 +283,7 @@ body {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.06),
+    var(--sheen),
     transparent
   );
   animation: epro-shimmer 1.4s infinite;
@@ -309,7 +339,7 @@ body {
     transform-origin: center;
     width: 80%;
     height: 1.5px;
-    background: linear-gradient(90deg, transparent, #ffffff, transparent);
+    background: linear-gradient(90deg, transparent, var(--text-hi), transparent);
     border-radius: 2px;
     transition:
       transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
@@ -321,24 +351,22 @@ body {
      instead - the animation is unchanged, only the colour. */
   .nav-link:hover,
   .nav-link[aria-expanded="true"] {
-    color: #00a44f;
+    color: var(--accent-text);
   }
 
   .nav-link:hover::after,
   .nav-link[aria-expanded="true"]::after {
     transform: translateX(-50%) scaleX(1);
-    background: linear-gradient(90deg, transparent, #00a44f, transparent);
+    background: linear-gradient(90deg, transparent, var(--accent-text), transparent);
   }
 
   .nav-link[aria-current="page"] {
-    color: #00a44f;
-    text-shadow:
-      0 0 14px rgba(0, 164, 79, 0.85),
-      0 1px 3px rgba(0, 0, 0, 0.9);
+    color: var(--accent-text);
+    text-shadow: var(--nav-glow);
   }
 
   .nav-link[aria-current="page"]::after {
     transform: translateX(-50%) scaleX(1);
-    background: linear-gradient(90deg, transparent, #00a44f, transparent);
+    background: linear-gradient(90deg, transparent, var(--accent-text), transparent);
   }
 }

@@ -61,7 +61,7 @@ export async function CategoryGrid() {
               <Link
                 href={`/skins/${slug}`}
                 aria-label={name}
-                className="group relative isolate block aspect-square w-full overflow-hidden rounded-[9px] bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white md:rounded-xl"
+                className="group relative isolate block aspect-square w-full overflow-hidden rounded-[9px] bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-text-hi md:rounded-xl"
               >
                 {imageUrl && (
                 <Image

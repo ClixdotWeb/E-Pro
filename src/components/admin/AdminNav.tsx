@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Logo } from "@/components/Logo";
 
 /**
  * Dashboard sidebar.
@@ -241,14 +241,7 @@ export function AdminNav() {
 function Brand() {
   return (
     <Link href="/admin" className="mb-6 block px-3">
-      <Image
-        src="/brand/Epro_LOGO_LIGHT-01.png"
-        alt="Epro Gadgets"
-        width={2833}
-        height={942}
-        className="w-[100px]"
-        priority
-      />
+      <Logo className="w-[100px]" />
     </Link>
   );
 }

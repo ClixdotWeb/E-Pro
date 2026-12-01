@@ -1,6 +1,6 @@
 import { getSettings } from "@/lib/settings";
 import Link from "next/link";
-import Image from "next/image";
+import { Logo } from "./Logo";
 import { IconWithText } from "./IconWithText";
 
 /**
@@ -49,13 +49,7 @@ export async function Footer() {
         <div className="page grid gap-10 pb-14 pt-24 md:grid-cols-[minmax(0,400px)_minmax(0,200px)_minmax(0,320px)] md:gap-x-16 md:pt-36">
           {/* brand */}
           <div>
-            <Image
-              src="/brand/Epro_LOGO_LIGHT-01.png"
-              alt="Epro Gadgets"
-              width={2833}
-              height={942}
-              className="w-[140px]"
-            />
+            <Logo className="w-[140px]" />
 
             <p className="mt-6 max-w-xs text-[13px] leading-relaxed text-text-mid">
               {settings["footer.blurb"]}
