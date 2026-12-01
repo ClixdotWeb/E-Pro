@@ -1,7 +1,6 @@
 "use client";
 
 import type { Tutorial } from "@/lib/tutorial";
-import type { Strings } from "@/lib/tutorial/strings";
 
 /** Small pieces the tutorial player is built from. */
 
@@ -31,7 +30,6 @@ const GLYPHS = {
   ),
   volume: <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />,
   muted: <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" />,
-  audio: <path d="M4 10v4M8 7v10M12 4.5v15M16 8v8M20 10.5v3" />,
   captions: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="3" />
@@ -131,7 +129,7 @@ export function Thumb({
       aria-hidden
       className={`block aspect-video bg-black ${className}`}
       style={{
-        backgroundImage: `url(${thumbs.src})`,
+        backgroundImage: "url(/tutorial/thumbs.jpg)",
         backgroundSize: `${thumbs.cols * 100}% ${thumbs.rows * 100}%`,
         backgroundPosition: `${(col / (thumbs.cols - 1)) * 100}% ${
           thumbs.rows > 1 ? (row / (thumbs.rows - 1)) * 100 : 0
@@ -141,27 +139,36 @@ export function Thumb({
   );
 }
 
-export function Shortcuts({
-  strings,
-  onClose,
-}: {
-  strings: Strings;
-  onClose: () => void;
-}) {
+const SHORTCUTS: [string, string][] = [
+  ["Space or K", "Play or pause"],
+  ["J / L", "Back or forward 10 seconds"],
+  ["← / →", "Back or forward 5 seconds"],
+  ["P / N", "Previous or next topic"],
+  ["0 – 9", "Jump through the video"],
+  ["< / >", "Slower or faster"],
+  ["C", "Captions"],
+  ["M", "Sound"],
+  ["F", "Full screen"],
+  ["T", "Wide view"],
+  ["I", "Small window"],
+  ["?", "Show this list"],
+];
+
+export function Shortcuts({ onClose }: { onClose: () => void }) {
   return (
     <div
       role="dialog"
-      aria-label={strings.shortcuts}
+      aria-label="Keyboard shortcuts"
       className="absolute inset-0 z-10 grid place-items-center overflow-y-auto bg-black/85 p-5"
       onClick={onClose}
     >
       <div className="w-full max-w-[620px]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <p className="text-[16px] font-bold">{strings.shortcuts}</p>
-          <ControlButton name="close" label={strings.close} onClick={onClose} />
+          <p className="text-[16px] font-bold">Keyboard shortcuts</p>
+          <ControlButton name="close" label="Close" onClick={onClose} />
         </div>
         <dl className="grid gap-x-8 gap-y-2 text-[13px] sm:grid-cols-2">
-          {strings.keys.map(([key, what]) => (
+          {SHORTCUTS.map(([key, what]) => (
             <div key={key} className="flex items-center justify-between gap-4 border-b border-white/10 pb-2">
               <dt className="order-2 whitespace-nowrap rounded-[6px] bg-white/15 px-2 py-0.5 text-[12px] font-bold">
                 {key}

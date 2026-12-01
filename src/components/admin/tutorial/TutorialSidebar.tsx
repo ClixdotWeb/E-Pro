@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Switch } from "@/components/admin/ui";
 import type { Tutorial } from "@/lib/tutorial";
-import type { Strings } from "@/lib/tutorial/strings";
 import { Glyph, Thumb, clock } from "./parts";
 
 /**
@@ -15,7 +14,6 @@ import { Glyph, Thumb, clock } from "./parts";
  */
 export function TutorialSidebar({
   tutorial,
-  strings,
   at,
   current,
   watched,
@@ -25,7 +23,6 @@ export function TutorialSidebar({
   onReset,
 }: {
   tutorial: Tutorial;
-  strings: Strings;
   at: number;
   current: string;
   watched: string[];
@@ -69,15 +66,15 @@ export function TutorialSidebar({
 
   return (
     <aside
-      aria-label={strings.topicsLabel}
+      aria-label="Tutorial topics"
       className="flex max-h-[720px] min-h-0 flex-col overflow-hidden rounded-[14px] border border-hairline bg-surface-1"
     >
       <div className="border-b border-hairline p-5">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[13.5px] font-bold text-text-hi">
             {done === topics.length
-              ? strings.allWatched
-              : strings.watchedOf(done, topics.length)}
+              ? "Everything watched"
+              : `${done} of ${topics.length} watched`}
           </p>
           {done > 0 && (
             <button
@@ -85,13 +82,13 @@ export function TutorialSidebar({
               onClick={onReset}
               className="text-[12px] font-bold text-text-mid hover:text-text-hi"
             >
-              {strings.reset}
+              Reset
             </button>
           )}
         </div>
         <span
           role="progressbar"
-          aria-label={strings.watched}
+          aria-label="Topics watched"
           aria-valuenow={done}
           aria-valuemin={0}
           aria-valuemax={topics.length}
@@ -104,12 +101,12 @@ export function TutorialSidebar({
         </span>
 
         <div className="mt-4 flex items-center justify-between gap-3">
-          <span className="text-[13px] text-text-mid">{strings.autoNext}</span>
-          <Switch on={autoNext} onChange={onAutoNext} label={strings.autoNext} />
+          <span className="text-[13px] text-text-mid">Play the next topic by itself</span>
+          <Switch on={autoNext} onChange={onAutoNext} label="Play the next topic by itself" />
         </div>
 
         <label className="relative mt-4 block">
-          <span className="sr-only">{strings.search}</span>
+          <span className="sr-only">Search the tutorial</span>
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-low">
             <Glyph name="search" size={15} />
           </span>
@@ -117,7 +114,7 @@ export function TutorialSidebar({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={strings.search}
+            placeholder="Search the tutorial"
             className="h-10 w-full rounded-[8px] border border-hairline bg-surface-2 pl-10 pr-3 text-[13.5px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
           />
         </label>
@@ -136,7 +133,7 @@ export function TutorialSidebar({
                     : "border-hairline text-text-mid hover:border-hairline-strong hover:text-text-hi"
                 }`}
               >
-                {id === "topics" ? strings.topics : strings.transcript}
+                {id === "topics" ? "Topics" : "Transcript"}
               </button>
             ))}
           </div>
@@ -147,7 +144,8 @@ export function TutorialSidebar({
         {q ? (
           hits.length === 0 ? (
             <p className="px-3 py-8 text-center text-[13px] leading-relaxed text-text-mid">
-              {strings.nothing(query.trim())}
+              Nothing in the tutorial mentions “{query.trim()}”. Try one
+              simple word, like price or stock.
             </p>
           ) : (
             hits.map(({ t, lines }) => (
@@ -203,13 +201,13 @@ export function TutorialSidebar({
                         {t.title}
                       </span>
                       <span className="mt-0.5 block text-[12px] tabular-nums text-text-mid">
-                        {on ? strings.nowShowing : clock(t.end - t.start)}
+                        {on ? "Now showing" : clock(t.end - t.start)}
                       </span>
                     </span>
                     {seen && (
-                      <span className="text-accent" title={strings.watched}>
+                      <span className="text-accent" title="Watched">
                         <Glyph name="check" size={16} />
-                        <span className="sr-only">{strings.watched}</span>
+                        <span className="sr-only">Watched</span>
                       </span>
                     )}
                   </button>

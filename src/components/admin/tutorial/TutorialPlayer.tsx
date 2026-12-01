@@ -2,19 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PageHeader } from "@/components/admin/ui";
-import {
-  LANG_COOKIE,
-  LANG_NAME,
-  LANGS,
-  asLang,
-  sameMoment,
-  type Lang,
-  type Tutorial,
-} from "@/lib/tutorial";
-import { STRINGS } from "@/lib/tutorial/strings";
+import type { Tutorial } from "@/lib/tutorial";
 import { ControlButton, Glyph, Shortcuts, Thumb, clock } from "./parts";
-import { LanguageSwitch } from "./LanguageSwitch";
 import { TutorialSidebar } from "./TutorialSidebar";
 
 /**
@@ -31,11 +20,6 @@ import { TutorialSidebar } from "./TutorialSidebar";
  * of a picture in the shop; everything around the video follows the
  * theme.
  *
- * Changing the audio changes the voice and its captions, and nothing
- * else: the screen stays in English, like the dashboard it explains.
- * It carries on from the same sentence. What has been watched is
- * counted by topic, so it holds in both.
- *
  * What someone has watched is kept in this browser only. It is a
  * bookmark, not a record of anybody.
  */
@@ -47,8 +31,6 @@ const NEXT_LEAD = 6;
 
 type Saved = {
   at: number;
-  /** which recording `at` is a time in */
-  lang: Lang;
   watched: string[];
   speed: number;
   captions: boolean;
@@ -58,7 +40,6 @@ type Saved = {
 
 const DEFAULTS: Saved = {
   at: 0,
-  lang: "en",
   watched: [],
   speed: 1,
   captions: true,
@@ -71,7 +52,6 @@ function load(): Saved {
     const raw = JSON.parse(localStorage.getItem(STORE) ?? "{}");
     return {
       at: Number.isFinite(raw.at) ? raw.at : DEFAULTS.at,
-      lang: asLang(raw.lang),
       watched: Array.isArray(raw.watched) ? raw.watched : [],
       speed: SPEEDS.includes(raw.speed) ? raw.speed : DEFAULTS.speed,
       captions: raw.captions !== false,
@@ -85,18 +65,13 @@ function load(): Saved {
 }
 
 export function TutorialPlayer({
-  tutorials,
-  initialLang,
+  tutorial,
   startAt,
 }: {
-  tutorials: Record<Lang, Tutorial>;
-  initialLang: Lang;
+  tutorial: Tutorial;
   startAt: string | null;
 }) {
-  const [lang, setLang] = useState(initialLang);
-  const tutorial = tutorials[lang];
   const { topics, duration, thumbs } = tutorial;
-  const s = STRINGS;
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -106,8 +81,6 @@ export function TutorialPlayer({
   const lastTap = useRef({ at: 0, x: 0 });
   /** the topic whose end we already stopped at, so Play carries on */
   const stoppedAt = useRef<string | null>(null);
-  /** set while one recording is being swapped for another */
-  const swapping = useRef<{ t: number; play: boolean } | null>(null);
 
   const [at, setAt] = useState(
     () => topics.find((t) => t.id === startAt)?.start ?? 0,
@@ -123,7 +96,6 @@ export function TutorialPlayer({
   const [chrome, setChrome] = useState(true);
   const [hover, setHover] = useState<{ t: number; x: number } | null>(null);
   const [speedOpen, setSpeedOpen] = useState(false);
-  const [audioOpen, setAudioOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [theatre, setTheatre] = useState(false);
   const [help, setHelp] = useState(false);
@@ -138,7 +110,7 @@ export function TutorialPlayer({
   );
   const topic = topics[index];
   const next = topics[index + 1] ?? null;
-  const cue = topic.spoken.find((c) => at >= c.s && at < c.e) ?? null;
+  const cue = topic.cues.find((c) => at >= c.s && at < c.e) ?? null;
 
   /* ---------------- remembering ---------------- */
 
@@ -158,19 +130,7 @@ export function TutorialPlayer({
    */
   const prepare = useCallback(() => {
     const v = videoRef.current;
-    if (!v) return;
-
-    const swap = swapping.current;
-    if (swap) {
-      swapping.current = null;
-      // Loading a new file puts the speed back to normal.
-      v.playbackRate = load().speed;
-      v.currentTime = swap.t;
-      if (swap.play) v.play().catch(() => {});
-      return;
-    }
-
-    if (ready.current) return;
+    if (!v || ready.current) return;
     ready.current = true;
 
     const saved = load();
@@ -180,14 +140,8 @@ export function TutorialPlayer({
 
     const asked = topics.find((t) => t.id === startAt);
     if (asked) v.currentTime = asked.start;
-    else {
-      const at =
-        saved.lang === lang
-          ? saved.at
-          : sameMoment(saved.at, tutorials[saved.lang], tutorials[lang]);
-      if (at > 10 && at < duration - 10) setResumeAt(at);
-    }
-  }, [topics, startAt, duration, lang, tutorials]);
+    else if (saved.at > 10 && saved.at < duration - 10) setResumeAt(saved.at);
+  }, [topics, startAt, duration]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -195,33 +149,6 @@ export function TutorialPlayer({
     });
     return () => cancelAnimationFrame(id);
   }, [prepare]);
-
-  /** Carries on from the same sentence in the other recording. */
-  const changeLang = useCallback(
-    (to: Lang) => {
-      const v = videoRef.current;
-      if (!v || to === lang) return;
-      // Switched again before the last switch finished loading.
-      const from = swapping.current?.t ?? v.currentTime;
-      const t = sameMoment(from, tutorials[lang], tutorials[to]);
-      swapping.current = { t, play: swapping.current?.play ?? !v.paused };
-      stoppedAt.current = null;
-
-      setLang(to);
-      setAt(t);
-      setBuffered(0);
-      setFailed(false);
-      setEnded(false);
-      setPausedAfter(null);
-      setDismissed(null);
-      setResumeAt((r) =>
-        r === null ? null : sameMoment(r, tutorials[lang], tutorials[to]),
-      );
-      remember({ lang: to, at: t });
-      document.cookie = `${LANG_COOKIE}=${to}; path=/admin; max-age=31536000; SameSite=Lax`;
-    },
-    [lang, tutorials, remember],
-  );
 
   /* ---------------- moving around ---------------- */
 
@@ -274,9 +201,9 @@ export function TutorialPlayer({
       const v = videoRef.current;
       if (!v) return;
       seek(v.currentTime + by);
-      say(s.seconds(by));
+      say(by > 0 ? `+${by} seconds` : `−${-by} seconds`);
     },
-    [seek, say, s],
+    [seek, say],
   );
 
   const goNext = useCallback(() => {
@@ -292,13 +219,13 @@ export function TutorialPlayer({
   }, [topic, index, topics, jump]);
 
   const setSpeed = useCallback(
-    (n: number) => {
-      if (videoRef.current) videoRef.current.playbackRate = n;
-      remember({ speed: n });
+    (s: number) => {
+      if (videoRef.current) videoRef.current.playbackRate = s;
+      remember({ speed: s });
       setSpeedOpen(false);
-      say(s.speedIs(n));
+      say(`${s}× speed`);
     },
-    [remember, say, s],
+    [remember, say],
   );
 
   const setVolume = useCallback(
@@ -321,13 +248,13 @@ export function TutorialPlayer({
     if (v.muted && v.volume === 0) setVolume(0.6);
     v.muted = !v.muted;
     setMuted(v.muted);
-    say(v.muted ? s.soundOff : s.soundOn);
-  }, [say, setVolume, s]);
+    say(v.muted ? "Sound off" : "Sound on");
+  }, [say, setVolume]);
 
   const toggleCaptions = useCallback(() => {
     remember({ captions: !prefs.captions });
-    say(prefs.captions ? s.captionsOff : s.captionsOn);
-  }, [prefs.captions, remember, say, s]);
+    say(prefs.captions ? "Captions off" : "Captions on");
+  }, [prefs.captions, remember, say]);
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) {
@@ -358,11 +285,11 @@ export function TutorialPlayer({
       await navigator.clipboard.writeText(
         `${location.origin}/admin/tutorial?topic=${topic.id}`,
       );
-      say(s.copied);
+      say("Link copied");
     } catch {
-      say(s.notCopied);
+      say("Could not copy");
     }
-  }, [topic.id, say, s]);
+  }, [topic.id, say]);
 
   /* ---------------- showing and hiding the controls ---------------- */
 
@@ -410,7 +337,6 @@ export function TutorialPlayer({
         escape: () => {
           setHelp(false);
           setSpeedOpen(false);
-          setAudioOpen(false);
         },
       };
       if (!onButton) actions[" "] = toggle;
@@ -436,7 +362,7 @@ export function TutorialPlayer({
     const v = videoRef.current;
     // Before preparing, the time is zero because nothing has happened
     // yet - and saving that would wipe the bookmark.
-    if (!v || !ready.current || swapping.current) return;
+    if (!v || !ready.current) return;
     const t = v.currentTime;
     setAt(t);
     if (v.paused) return;
@@ -448,7 +374,6 @@ export function TutorialPlayer({
     const done = t > now.start + (now.end - now.start) * 0.85;
     remember({
       at: t,
-      lang,
       watched:
         done && !seen.watched.includes(now.id)
           ? [...seen.watched, now.id]
@@ -501,7 +426,7 @@ export function TutorialPlayer({
 
   /* ---------------- what is on screen ---------------- */
 
-  const showChrome = chrome || !playing || speedOpen || audioOpen || hover !== null;
+  const showChrome = chrome || !playing || speedOpen || hover !== null;
   const leftInTopic = topic.end - at;
   const showNext =
     playing &&
@@ -518,13 +443,6 @@ export function TutorialPlayer({
     : null;
 
   return (
-    <div
-    >
-    <div className="flex flex-wrap items-start justify-between gap-x-6">
-      <PageHeader title={s.title} description={s.about(Math.round(duration / 60))} />
-      <LanguageSwitch lang={lang} label={s.audio} onChange={changeLang} />
-    </div>
-
     <div
       className={`grid items-start gap-6 ${
         theatre ? "" : "xl:grid-cols-[minmax(0,1fr)_340px]"
@@ -545,11 +463,11 @@ export function TutorialPlayer({
         >
           <video
             ref={videoRef}
-            src={tutorial.video}
+            src="/tutorial/dashboard.mp4"
             poster="/tutorial/poster.jpg"
             preload="metadata"
             playsInline
-            aria-label={s.title}
+            aria-label="Dashboard tutorial"
             className="h-full w-full"
             onLoadedMetadata={prepare}
             onTimeUpdate={onTime}
@@ -566,13 +484,13 @@ export function TutorialPlayer({
             onError={() => setFailed(true)}
             onEnded={() => {
               setEnded(true);
-              remember({ at: 0, lang });
+              remember({ at: 0 });
             }}
             onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
           >
             {/* For the one place our own captions cannot reach: an
                 iPhone's native full-screen player. */}
-            <track key={lang} kind="captions" src={tutorial.captions} srcLang={lang} label={LANG_NAME[lang]} />
+            <track kind="captions" src="/tutorial/captions.vtt" srcLang="en" label="English" />
           </video>
 
           {/* click anywhere to play or pause */}
@@ -592,9 +510,10 @@ export function TutorialPlayer({
           {failed && (
             <div role="alert" className="absolute inset-0 grid place-items-center bg-black/80 px-6 text-center">
               <div>
-                <p className="text-[15px] font-bold">{s.failed}</p>
+                <p className="text-[15px] font-bold">The video could not be loaded</p>
                 <p className="mt-2 text-[13px] text-white/70">
-                  {s.failedHelp}
+                  Check your connection and reload the page. Every topic is
+                  also written out in the transcript.
                 </p>
               </div>
             </div>
@@ -617,7 +536,7 @@ export function TutorialPlayer({
                 <button
                   type="button"
                   onClick={() => (resumeAt ? jump(resumeAt) : play())}
-                  aria-label={resumeAt ? s.continueTutorial : s.playTutorial}
+                  aria-label={resumeAt ? "Continue the tutorial" : "Play the tutorial"}
                   className="grid h-[72px] w-[72px] place-items-center rounded-full bg-accent text-black transition-transform hover:scale-105 hover:bg-accent-hover"
                 >
                   <Glyph name="play" size={30} />
@@ -625,7 +544,7 @@ export function TutorialPlayer({
                 {resumeAt ? (
                   <div className="flex flex-col items-center gap-2 text-center">
                     <p className="rounded-full bg-black/75 px-4 py-2 text-[13px] font-bold">
-                      {s.continueFrom}{" "}
+                      Continue from{" "}
                       {(topics.findLast((t) => resumeAt >= t.start) ?? topics[0]).title}{" "}
                       · {clock(resumeAt)}
                     </p>
@@ -634,12 +553,12 @@ export function TutorialPlayer({
                       onClick={() => jump(0)}
                       className="rounded-full px-3 py-1.5 text-[12.5px] font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
                     >
-                      {s.fromStart}
+                      Start from the beginning
                     </button>
                   </div>
                 ) : (
                   <p className="rounded-full bg-black/75 px-4 py-2 text-[13px] font-bold">
-                    {startAt ? topic.title : s.start} ·{" "}
+                    {startAt ? topic.title : "Start the tutorial"} ·{" "}
                     {clock(startAt ? topic.end - topic.start : duration)}
                   </p>
                 )}
@@ -651,11 +570,6 @@ export function TutorialPlayer({
           {prefs.captions && cue && started && !ended && !stopped && (
             <p
               aria-hidden
-              lang={lang}
-              style={{
-                fontFamily:
-                  "var(--font-sans-stack), var(--font-malayalam), sans-serif",
-              }}
               className={`pointer-events-none absolute inset-x-0 mx-auto w-fit max-w-[86%] rounded-[8px] bg-black/80 px-3.5 py-2 text-center font-medium leading-snug transition-[bottom] duration-200 ${
                 fullscreen ? "text-[22px]" : "text-[13px] sm:text-[15px]"
               } ${showChrome ? "bottom-[84px]" : "bottom-5"}`}
@@ -670,7 +584,7 @@ export function TutorialPlayer({
               <Thumb thumbs={thumbs} at={next.start + 5} className="w-[92px] shrink-0 rounded-[7px]" />
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] text-white/65">
-                  {s.upNextIn(Math.max(1, Math.ceil(leftInTopic)))}
+                  Up next in {Math.max(1, Math.ceil(leftInTopic))}
                 </p>
                 <p className="truncate text-[14px] font-bold">{next.title}</p>
                 <button
@@ -678,13 +592,13 @@ export function TutorialPlayer({
                   onClick={goNext}
                   className="mt-1.5 rounded-full bg-accent px-3 py-1 text-[11.5px] font-bold text-black hover:bg-accent-hover"
                 >
-                  {s.skipToIt}
+                  Skip to it
                 </button>
               </div>
               <button
                 type="button"
                 onClick={() => setDismissed(topic.id)}
-                aria-label={s.hideNext}
+                aria-label="Hide what is next"
                 className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full text-white/60 hover:text-white"
               >
                 <Glyph name="close" size={13} />
@@ -697,10 +611,10 @@ export function TutorialPlayer({
             <div className="absolute inset-0 grid place-items-center bg-black/80 px-6 text-center">
               <div>
                 <p className="text-[12px] font-bold text-white/65">
-                  {ended ? s.allDone : s.finished(stopped!.title)}
+                  {ended ? "That is everything" : `You finished ${stopped!.title}`}
                 </p>
                 <p className="mt-2 text-[24px] font-bold tracking-tight">
-                  {ended ? s.youKnow : s.next(afterStopped?.title ?? "")}
+                  {ended ? "You know the dashboard" : `Next: ${afterStopped?.title}`}
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <button
@@ -708,14 +622,14 @@ export function TutorialPlayer({
                     onClick={() => jump(ended ? 0 : stopped!.start)}
                     className="h-11 rounded-full border border-white/30 px-6 text-[14px] font-bold hover:border-white"
                   >
-                    {ended ? s.watchAgain : s.replay}
+                    {ended ? "Watch again" : "Replay topic"}
                   </button>
                   {ended ? (
                     <Link
                       href="/admin"
                       className="inline-flex h-11 items-center rounded-full bg-accent px-6 text-[14px] font-bold text-black hover:bg-accent-hover"
                     >
-                      {s.toOverview}
+                      Go to the Overview
                     </Link>
                   ) : (
                     <button
@@ -723,7 +637,7 @@ export function TutorialPlayer({
                       onClick={() => afterStopped && jump(afterStopped.start)}
                       className="h-11 rounded-full bg-accent px-6 text-[14px] font-bold text-black hover:bg-accent-hover"
                     >
-                      {s.playNext}
+                      Play next
                     </button>
                   )}
                 </div>
@@ -742,7 +656,7 @@ export function TutorialPlayer({
               ref={barRef}
               role="slider"
               tabIndex={0}
-              aria-label={s.position}
+              aria-label="Position in the tutorial"
               aria-valuemin={0}
               aria-valuemax={Math.round(duration)}
               aria-valuenow={Math.round(at)}
@@ -805,15 +719,15 @@ export function TutorialPlayer({
             </div>
 
             <div className="flex items-center gap-0.5 sm:gap-1">
-              <ControlButton name={playing ? "pause" : "play"} label={`${playing ? s.pause : s.play} (K)`} onClick={toggle} />
-              <ControlButton name="prev" label={`${s.previous} (P)`} onClick={goPrev} className="hidden sm:grid" />
-              <ControlButton name="next" label={next ? `${s.next(next.title)} (N)` : s.noNext} onClick={goNext} disabled={!next} />
+              <ControlButton name={playing ? "pause" : "play"} label={playing ? "Pause (K)" : "Play (K)"} onClick={toggle} />
+              <ControlButton name="prev" label="Previous topic (P)" onClick={goPrev} className="hidden sm:grid" />
+              <ControlButton name="next" label={next ? `Next: ${next.title} (N)` : "No next topic"} onClick={goNext} disabled={!next} />
               {/* on a phone these are a double tap on either side */}
-              <ControlButton name="back10" label={`${s.back10} (J)`} onClick={() => skip(-10)} className="hidden sm:grid" />
-              <ControlButton name="fwd10" label={`${s.forward10} (L)`} onClick={() => skip(10)} className="hidden sm:grid" />
+              <ControlButton name="back10" label="Back 10 seconds (J)" onClick={() => skip(-10)} className="hidden sm:grid" />
+              <ControlButton name="fwd10" label="Forward 10 seconds (L)" onClick={() => skip(10)} className="hidden sm:grid" />
 
               <span className="group/vol hidden items-center sm:flex">
-                <ControlButton name={muted ? "muted" : "volume"} label={`${muted ? s.soundOn : s.soundOff} (M)`} onClick={toggleMute} />
+                <ControlButton name={muted ? "muted" : "volume"} label={muted ? "Turn sound on (M)" : "Turn sound off (M)"} onClick={toggleMute} />
                 <input
                   type="range"
                   min={0}
@@ -821,7 +735,7 @@ export function TutorialPlayer({
                   step={0.05}
                   value={muted ? 0 : prefs.volume}
                   onChange={(e) => setVolume(Number(e.target.value))}
-                  aria-label={s.volume}
+                  aria-label="Volume"
                   className="h-1 w-0 cursor-pointer accent-accent opacity-0 transition-[width,opacity] duration-200 focus:w-[68px] focus:opacity-100 group-hover/vol:w-[68px] group-hover/vol:opacity-100"
                 />
               </span>
@@ -834,88 +748,45 @@ export function TutorialPlayer({
               </span>
 
               <span className="ml-auto flex items-center gap-0.5 sm:gap-1">
-                <ControlButton name="captions" label={`${prefs.captions ? s.captionsOff : s.captionsOn} (C)`} onClick={toggleCaptions} pressed={prefs.captions} />
+                <ControlButton name="captions" label={prefs.captions ? "Captions off (C)" : "Captions on (C)"} onClick={toggleCaptions} pressed={prefs.captions} />
                 <span className="relative">
                   <button
                     type="button"
-                    onClick={() => {
-                      setAudioOpen((v) => !v);
-                      setSpeedOpen(false);
-                    }}
-                    aria-expanded={audioOpen}
-                    aria-label={`${s.audio}, ${LANG_NAME[lang]}`}
-                    title={s.audio}
-                    className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-[6px] px-1.5 text-[12.5px] font-bold uppercase text-white/85 hover:text-white"
-                  >
-                    <Glyph name="audio" size={18} />
-                    {lang}
-                  </button>
-                  {audioOpen && (
-                    <span className="absolute bottom-11 right-0 w-[148px] overflow-hidden rounded-[10px] border border-white/15 bg-black/95 py-1.5">
-                      <span className="block px-4 pb-1 pt-1.5 text-[11px] text-white/55">
-                        {s.audio}
-                      </span>
-                      {LANGS.map((l) => (
-                        <button
-                          key={l}
-                          type="button"
-                          lang={l}
-                          onClick={() => {
-                            changeLang(l);
-                            setAudioOpen(false);
-                          }}
-                          aria-pressed={l === lang}
-                          className={`block w-full px-4 py-1.5 text-left text-[13px] hover:bg-white/10 ${
-                            l === lang ? "font-bold text-[#00c763]" : "text-white/85"
-                          }`}
-                        >
-                          {LANG_NAME[l]}
-                        </button>
-                      ))}
-                    </span>
-                  )}
-                </span>
-                <span className="relative">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSpeedOpen((v) => !v);
-                      setAudioOpen(false);
-                    }}
+                    onClick={() => setSpeedOpen((v) => !v)}
                     aria-expanded={speedOpen}
-                    aria-label={`${s.speed}, ${prefs.speed}×`}
-                    title={s.speed}
+                    aria-label={`Speed, now ${prefs.speed} times`}
+                    title="Speed"
                     className="h-9 min-w-9 rounded-[6px] px-1.5 text-[12.5px] font-bold tabular-nums text-white/85 hover:text-white"
                   >
                     {prefs.speed}×
                   </button>
                   {speedOpen && (
                     <span className="absolute bottom-11 right-0 w-[120px] overflow-hidden rounded-[10px] border border-white/15 bg-black/95 py-1.5">
-                      {SPEEDS.map((n) => (
+                      {SPEEDS.map((s) => (
                         <button
-                          key={n}
+                          key={s}
                           type="button"
-                          onClick={() => setSpeed(n)}
-                          aria-pressed={n === prefs.speed}
+                          onClick={() => setSpeed(s)}
+                          aria-pressed={s === prefs.speed}
                           className={`block w-full px-4 py-1.5 text-left text-[13px] hover:bg-white/10 ${
-                            n === prefs.speed ? "font-bold text-[#00c763]" : "text-white/85"
+                            s === prefs.speed ? "font-bold text-[#00c763]" : "text-white/85"
                           }`}
                         >
-                          {n === 1 ? s.normal : `${n}×`}
+                          {s === 1 ? "Normal" : `${s}×`}
                         </button>
                       ))}
                     </span>
                   )}
                 </span>
-                <ControlButton name="keys" label={`${s.shortcuts} (?)`} onClick={() => setHelp(true)} className="hidden md:grid" />
-                <ControlButton name="pip" label={`${s.smallWindow} (I)`} onClick={togglePip} className="hidden md:grid" />
-                <ControlButton name="theatre" label={`${theatre ? s.normalView : s.wideView} (T)`} onClick={() => setTheatre((v) => !v)} className="hidden xl:grid" pressed={theatre} />
-                <ControlButton name={fullscreen ? "unfull" : "full"} label={`${fullscreen ? s.leaveFullScreen : s.fullScreen} (F)`} onClick={toggleFullscreen} />
+                <ControlButton name="keys" label="Keyboard shortcuts (?)" onClick={() => setHelp(true)} className="hidden md:grid" />
+                <ControlButton name="pip" label="Small window (I)" onClick={togglePip} className="hidden md:grid" />
+                <ControlButton name="theatre" label={theatre ? "Normal view (T)" : "Wide view (T)"} onClick={() => setTheatre((v) => !v)} className="hidden xl:grid" pressed={theatre} />
+                <ControlButton name={fullscreen ? "unfull" : "full"} label={fullscreen ? "Leave full screen (F)" : "Full screen (F)"} onClick={toggleFullscreen} />
               </span>
             </div>
           </div>
 
-          {help && <Shortcuts strings={s} onClose={() => setHelp(false)} />}
+          {help && <Shortcuts onClose={() => setHelp(false)} />}
         </div>
 
         {/* ---------------- about this topic ---------------- */}
@@ -925,8 +796,8 @@ export function TutorialPlayer({
               <p className="text-[12px] font-medium text-text-mid">
                 {/* counted the way the video counts: the welcome is not one */}
                 {index === 0
-                  ? s.introduction
-                  : s.topicOf(index, topics.length - 1)}
+                  ? "Introduction"
+                  : `Topic ${index} of ${topics.length - 1}`}
               </p>
               <h2 className="mt-1 text-[20px] font-bold tracking-tight text-text-hi">
                 {topic.title}
@@ -941,13 +812,13 @@ export function TutorialPlayer({
                 onClick={copyLink}
                 className="h-10 rounded-full border border-hairline px-5 text-[13px] font-bold text-text-mid transition-colors hover:border-hairline-strong hover:text-text-hi"
               >
-                {s.copyLink}
+                Copy link
               </button>
               <Link
                 href={topic.href}
                 className="inline-flex h-10 items-center rounded-full bg-accent px-5 text-[13px] font-bold text-black transition-colors hover:bg-accent-hover"
               >
-                {s.tryIt}
+                Try it yourself
               </Link>
             </div>
           </div>
@@ -972,7 +843,7 @@ export function TutorialPlayer({
               <Thumb thumbs={thumbs} at={next.start + 5} className="w-[112px] shrink-0 rounded-[8px]" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[12px] text-text-mid">
-                  {s.upNext} · {clock(next.end - next.start)}
+                  Up next · {clock(next.end - next.start)}
                 </span>
                 <span className="mt-0.5 block text-[15px] font-bold text-text-hi">
                   {next.title}
@@ -991,7 +862,6 @@ export function TutorialPlayer({
 
       <TutorialSidebar
         tutorial={tutorial}
-        strings={s}
         at={at}
         current={topic.id}
         watched={prefs.watched}
@@ -1000,7 +870,6 @@ export function TutorialPlayer({
         onJump={jump}
         onReset={() => remember({ watched: [], at: 0 })}
       />
-    </div>
     </div>
   );
 }
