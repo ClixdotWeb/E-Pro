@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { formatPaise } from "@/lib/money";
-import { auth } from "@/auth";
+import { redirect } from "next/navigation";
+import { auth, currentStaff, isStaffRole } from "@/auth";
 import { getOrdersForUser } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,12 @@ function pretty(status: string): string {
 }
 
 export default async function AccountOrdersPage() {
+  // Staff land here after signing in and from the header's account
+  // icon. Their place is the dashboard, so send them straight there.
+  // Profile and addresses stay reachable for them by their own URLs.
+  const me = await currentStaff();
+  if (me && isStaffRole(me.role)) redirect("/admin");
+
   const session = await auth();
   const orders = session?.user?.id
     ? await getOrdersForUser(session.user.id)
