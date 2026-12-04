@@ -124,8 +124,10 @@ export async function saveProduct(
     return { ok: false, message: "Every option needs a price." };
   }
 
-  const slug = slugify(input.slug || title);
-  if (!slug) return { ok: false, message: "That name cannot become a link." };
+  const baseSlug = slugify(input.slug || title);
+  if (!baseSlug)
+    return { ok: false, message: "That name cannot become a link." };
+  let slug = baseSlug;
 
   const categorySlug = input.category || UNCATEGORISED;
 
@@ -137,9 +139,12 @@ export async function saveProduct(
       return { ok: false, message: `No category called "${categorySlug}".` };
     }
 
-    const clash = await db.product.findUnique({ where: { slug } });
-    if (mode === "new" && clash) {
-      return { ok: false, message: `A product already lives at /${slug}.` };
+    // The link is not editable in the form, so a new product whose name
+    // is already taken gets the next free one (-2, -3, ...) instead of
+    // an error the shop owner has no field to fix.
+    if (mode === "new") {
+      for (let n = 2; await db.product.findUnique({ where: { slug } }); n++)
+        slug = `${baseSlug}-${n}`;
     }
 
     const product = await db.product.upsert({

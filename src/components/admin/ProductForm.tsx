@@ -463,29 +463,9 @@ export function ProductForm({
           </Card>
         )}
 
-        {/* ---- link ---- */}
-        <Card
-          title="Web address"
-          hint="Most people never need to change this."
-        >
-          <Label htmlFor="slug">Link</Label>
-          <p className="mb-2 text-[12px] text-text-mid">
-            Leave it alone and it is made from the name. Changing it on a
-            product people already have bookmarked breaks those links.
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="shrink-0 text-[13px] text-text-low">
-              /products/
-            </span>
-            <input
-              id="slug"
-              value={draft.slug}
-              onChange={(e) => set("slug", slugify(e.target.value))}
-              placeholder={slugify(draft.title) || "sony-lens-skin"}
-              className="h-11 w-full rounded-[8px] border border-hairline bg-surface-2 px-3.5 font-mono text-[13px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
-            />
-          </div>
-        </Card>
+        {/* The web address is made from the name on the server and never
+            edited here: on an existing product it is also the key the
+            save looks the product up by. */}
       </div>
 
       {/* ---- save bar ---- */}
