@@ -60,7 +60,9 @@ export const EMPTY_DRAFT: ProductDraft = {
   description: "",
   category: "",
   finish: "",
-  status: "draft",
+  // A product is added to be sold, so it goes on the shop at once.
+  // Hiding one is a later decision, made from its edit page.
+  status: "active",
   optionLabel: "Model",
   images: [],
   variants: [{ key: "v1", title: "", price: "", stock: "", sku: "" }],
@@ -138,6 +140,9 @@ export function ProductForm({
   if (draft.variants.length === 0) problems.push("at least one option");
   if (draft.variants.some((v) => !v.price.trim()))
     problems.push("a price on every option");
+  // An empty stock saves as 0, and a 0-stock option cannot be bought.
+  if (draft.variants.some((v) => !v.stock.trim()))
+    problems.push("a stock count on every option");
 
   const canSave = problems.length === 0;
 
@@ -335,28 +340,14 @@ export function ProductForm({
 
         {/* ---- options ---- */}
         <Card
-          title="What people can buy"
-          hint="One row per thing a customer picks. A lens skin has one row per lens; a camera skin has one per brand."
+          title="Models and prices"
+          hint="Each model this skin fits, with its price and how many you have."
         >
-          <div className="mb-5 max-w-xs">
-            <Label htmlFor="optionLabel">What are they choosing?</Label>
-            <p className="mb-2 text-[12px] text-text-mid">
-              The word shown above the choices.
-            </p>
-            <input
-              id="optionLabel"
-              value={draft.optionLabel}
-              onChange={(e) => set("optionLabel", e.target.value)}
-              placeholder="Model"
-              className="h-11 w-full rounded-[8px] border border-hairline bg-surface-2 px-3.5 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
-            />
-          </div>
-
           <ul className="space-y-3">
             {draft.variants.map((v, i) => (
               <li
                 key={v.key}
-                className="grid gap-3 rounded-[8px] border border-hairline bg-surface-2 p-4 md:grid-cols-[1fr_130px_110px_140px_auto] md:items-end"
+                className="grid gap-3 rounded-[8px] border border-hairline bg-surface-2 p-4 md:grid-cols-[1fr_130px_110px_auto] md:items-end"
               >
                 <div>
                   <Label htmlFor={`v-title-${v.key}`} small>
@@ -402,21 +393,8 @@ export function ProductForm({
                       })
                     }
                     inputMode="numeric"
-                    placeholder="0"
+                    placeholder="10"
                     className="h-10 w-full rounded-[6px] border border-hairline bg-surface-1 px-3 text-[13px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor={`v-sku-${v.key}`} small>
-                    Code (optional)
-                  </Label>
-                  <input
-                    id={`v-sku-${v.key}`}
-                    value={v.sku}
-                    onChange={(e) => setVariant(v.key, { sku: e.target.value })}
-                    placeholder="SNY-2470"
-                    className="h-10 w-full rounded-[6px] border border-hairline bg-surface-1 px-3 font-mono text-[12px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
                   />
                 </div>
 
@@ -460,28 +438,30 @@ export function ProductForm({
           )}
         </Card>
 
-        {/* ---- visibility ---- */}
-        <Card title="Visibility">
-          <fieldset>
-            <legend className="sr-only">Visibility</legend>
-            <div className="space-y-3">
-              <Radio
-                name="status"
-                checked={draft.status === "draft"}
-                onChange={() => set("status", "draft")}
-                title="Draft"
-                body="Only you can see it. Nothing on the shop changes."
-              />
-              <Radio
-                name="status"
-                checked={draft.status === "active"}
-                onChange={() => set("status", "active")}
-                title="Live"
-                body="Anyone can find it and buy it."
-              />
-            </div>
-          </fieldset>
-        </Card>
+        {/* ---- visibility: only when editing; new products go live ---- */}
+        {mode === "edit" && (
+          <Card title="On the shop">
+            <fieldset>
+              <legend className="sr-only">On the shop</legend>
+              <div className="space-y-3">
+                <Radio
+                  name="status"
+                  checked={draft.status === "active"}
+                  onChange={() => set("status", "active")}
+                  title="Show on shop"
+                  body="Anyone can find it and buy it."
+                />
+                <Radio
+                  name="status"
+                  checked={draft.status === "draft"}
+                  onChange={() => set("status", "draft")}
+                  title="Hide from shop"
+                  body="Customers cannot see it. Nothing is deleted, and you can show it again any time."
+                />
+              </div>
+            </fieldset>
+          </Card>
+        )}
 
         {/* ---- link ---- */}
         <Card
