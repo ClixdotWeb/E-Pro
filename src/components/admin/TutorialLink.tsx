@@ -17,7 +17,7 @@ const TOPIC_BY_SCREEN: Record<string, { id: string; label: string }> = {
   orders: { id: "orders", label: "orders" },
   customers: { id: "customers", label: "customers" },
   categories: { id: "categories", label: "categories" },
-  models: { id: "devices", label: "devices" },
+  models: { id: "devices", label: "models" },
   designs: { id: "designs", label: "designs" },
   products: { id: "products", label: "products" },
   pricing: { id: "pricing", label: "pricing" },

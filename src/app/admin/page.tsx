@@ -85,8 +85,8 @@ export default async function AdminOverviewPage() {
     // no price is not in the shop at all, so it goes first.
     {
       count: stats.draftVariants,
-      title: "options are waiting on a price",
-      body: "They are not in the shop until one is set. One number per product prices every device model under it.",
+      title: "models are waiting on a price",
+      body: "They are not in the shop until one is set. One number per product prices every model under it.",
       href: "/admin/pricing",
       tone: "danger" as const,
     },
@@ -107,7 +107,7 @@ export default async function AdminOverviewPage() {
     {
       count: noCategory.length,
       title: "products have no category",
-      body: "They do not appear under any device, so customers browsing cannot find them.",
+      body: "They do not appear under any category, so customers browsing cannot find them.",
       href: "/admin/products?filter=no-category",
       tone: "warning" as const,
     },
@@ -129,8 +129,8 @@ export default async function AdminOverviewPage() {
           value={String(stats.products)}
           sub={
             stats.draftProducts > 0
-              ? `${stats.draftProducts} in draft — ${stats.draftVariants.toLocaleString("en-IN")} options waiting on a price`
-              : `${stats.totalVariants.toLocaleString("en-IN")} options in total`
+              ? `${stats.draftProducts} hidden from shop — ${stats.draftVariants.toLocaleString("en-IN")} models waiting on a price`
+              : `${stats.totalVariants.toLocaleString("en-IN")} models in total`
           }
           icon={ICON.box}
           tone={stats.draftProducts > 0 ? "warning" : "default"}
@@ -142,11 +142,11 @@ export default async function AdminOverviewPage() {
             The denominator leaves out placeholder option names, so it
             is smaller than the row count in the database. */}
         <Stat
-          label="Options for sale"
+          label="Models for sale"
           value={String(stats.inStock)}
           sub={
             soldOut > 0
-              ? `Of ${stats.realOptions} real options — ${soldOut} sold out`
+              ? `Of ${stats.realOptions} models — ${soldOut} sold out`
               : `All ${stats.realOptions} available`
           }
           icon={ICON.tag}

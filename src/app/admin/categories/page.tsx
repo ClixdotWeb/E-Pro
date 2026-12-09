@@ -38,7 +38,7 @@ export default async function AdminCategoriesPage() {
     <>
       <PageHeader
         title="Categories"
-        description="The devices you cut skins for. These are the tiles on the homepage and the pages customers browse."
+        description="Lens, Camera, Phone and the rest. These are the tiles on the homepage and the pages customers browse."
       />
 
       <CategoryManager

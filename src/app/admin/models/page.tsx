@@ -4,7 +4,7 @@ import { ModelManager } from "@/components/admin/ModelManager";
 import { getCategoryChoices, getModelsForAdmin } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Devices" };
+export const metadata = { title: "Models" };
 
 /**
  * Devices.
@@ -35,8 +35,8 @@ export default async function AdminModelsPage({
   return (
     <>
       <PageHeader
-        title="Devices"
-        description="Every phone, camera, lens and gadget you cut skins for. Add one and it appears on the shop."
+        title="Models"
+        description="Every phone, camera and lens model you cut skins for, by brand. Add one and it appears on the shop."
       />
 
       <nav

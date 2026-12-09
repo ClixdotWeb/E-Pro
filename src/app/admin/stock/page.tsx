@@ -44,7 +44,7 @@ export default async function AdminStockPage({
     <>
       <PageHeader
         title="Stock"
-        description="How many of each option you have. Type the numbers straight into the list and press Save."
+        description="How many of each model you have. Type the numbers straight into the list and press Save."
       />
 
       <StockTable

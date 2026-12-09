@@ -126,7 +126,7 @@ export function ProductForm({
 
   function removeVariant(key: string) {
     const v = draft.variants.find((x) => x.key === key);
-    const name = v?.title.trim() || "this option";
+    const name = v?.title.trim() || "this model";
     if (!confirm(`Remove ${name}? It will be gone when you save.`)) return;
 
     setDraft((d) => ({ ...d, variants: d.variants.filter((x) => x.key !== key) }));
@@ -137,12 +137,12 @@ export function ProductForm({
   // What is still missing before this can be saved, in plain words.
   const problems: string[] = [];
   if (!draft.title.trim()) problems.push("a name");
-  if (draft.variants.length === 0) problems.push("at least one option");
+  if (draft.variants.length === 0) problems.push("at least one model");
   if (draft.variants.some((v) => !v.price.trim()))
-    problems.push("a price on every option");
+    problems.push("a price on every model");
   // An empty stock saves as 0, and a 0-stock option cannot be bought.
   if (draft.variants.some((v) => !v.stock.trim()))
-    problems.push("a stock count on every option");
+    problems.push("a stock count on every model");
 
   const canSave = problems.length === 0;
 
@@ -292,9 +292,9 @@ export function ProductForm({
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <Label htmlFor="category">Device</Label>
+              <Label htmlFor="category">Category</Label>
               <p className="mb-2 text-[12px] text-text-mid">
-                Which device this is cut for.
+                Lens, Camera, Phone and so on.
               </p>
               <select
                 id="category"
@@ -311,13 +311,13 @@ export function ProductForm({
               </select>
               {!draft.category && (
                 <p className="mt-2 text-[12px] text-warning">
-                  Without a device it will not appear when customers browse.
+                  Without a category it will not appear when customers browse.
                 </p>
               )}
             </div>
 
             <div>
-              <Label htmlFor="finish">Finish</Label>
+              <Label htmlFor="finish">Material</Label>
               <p className="mb-2 text-[12px] text-text-mid">
                 The surface — texture, matte, printed and so on.
               </p>
@@ -351,7 +351,7 @@ export function ProductForm({
               >
                 <div>
                   <Label htmlFor={`v-title-${v.key}`} small>
-                    {draft.optionLabel || "Option"}
+                    Model
                   </Label>
                   <input
                     id={`v-title-${v.key}`}
@@ -401,7 +401,7 @@ export function ProductForm({
                 <button
                   type="button"
                   onClick={() => removeVariant(v.key)}
-                  aria-label={`Remove ${v.title || "option"}`}
+                  aria-label={`Remove ${v.title || "model"}`}
                   className="grid h-10 w-10 shrink-0 place-items-center rounded-[6px] text-text-low transition-colors hover:bg-danger/15 hover:text-danger"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -420,7 +420,7 @@ export function ProductForm({
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
               <path d="M12 5v14M5 12h14" />
             </svg>
-            Add another {(draft.optionLabel || "option").toLowerCase()}
+            Add another model
           </button>
 
           {draft.variants.length > 1 && (

@@ -84,7 +84,7 @@ export function ProductTable({
     const n = p.variants.length;
     const ok = confirm(
       `Delete “${p.title}”?\n\n` +
-        `Its ${n} option${n === 1 ? "" : "s"} go with it, and the product page stops working for anyone who has the link.\n\n` +
+        `Its ${n} model${n === 1 ? "" : "s"} go with it, and the product page stops working for anyone who has the link.\n\n` +
         `This cannot be undone.`,
     );
     if (!ok) return;
@@ -117,7 +117,7 @@ export function ProductTable({
           id="product-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by name or option"
+          placeholder="Search by name or model"
           autoComplete="off"
           className="h-12 w-full rounded-[8px] border border-hairline bg-surface-1 pl-11 pr-4 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
         />

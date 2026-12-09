@@ -429,7 +429,7 @@
   },
   {
    "id": "devices",
-   "title": "Devices",
+   "title": "Models",
    "href": "/admin/models?category=camera",
    "blurb": "Every model you cut for, and how to add a new one the day it launches.",
    "learn": [

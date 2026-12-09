@@ -8,7 +8,7 @@ export default function NewProductPage() {
     <>
       <PageHeader
         title="Add product"
-        description="A name and one priced option is enough to start. Everything else can wait."
+        description="A name and one model with a price is enough to start."
         back={{ label: "Products", href: "/admin/products" }}
       />
 

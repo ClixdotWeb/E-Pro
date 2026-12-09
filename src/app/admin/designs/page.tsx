@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/admin/ui";
 import { DesignManager } from "@/components/admin/DesignManager";
 import { getAllDesigns, getDesignCategories } from "@/lib/designs";
+import { getCategoryChoices } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Designs" };
@@ -13,18 +14,23 @@ export const metadata = { title: "Designs" };
  * coverage was bought but not which picture to print.
  */
 export default async function DesignsPage() {
-  const [categories, designs] = await Promise.all([
+  const [categories, designs, shopCategories] = await Promise.all([
     getDesignCategories(),
     getAllDesigns(),
+    getCategoryChoices(),
   ]);
 
   return (
     <>
       <PageHeader
         title="Designs"
-        description="The artwork customers choose from. Every design here shows on the devices you pick for it."
+        description="The artwork customers choose from. Every design here shows in the categories you pick for it."
       />
-      <DesignManager categories={categories} designs={designs} />
+      <DesignManager
+        categories={categories}
+        designs={designs}
+        shopCategories={shopCategories}
+      />
     </>
   );
 }

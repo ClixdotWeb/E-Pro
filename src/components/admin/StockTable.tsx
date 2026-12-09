@@ -126,7 +126,7 @@ export function StockTable({
       <div className="mb-6 flex flex-wrap gap-3">
         <Tally label="Out of stock" value={out} tone="danger" />
         <Tally label="Running low" value={low} tone="warning" />
-        <Tally label={`options in ${productTitle}`} value={rows.length} />
+        <Tally label={`models in ${productTitle}`} value={rows.length} />
       </div>
 
       {/* controls */}
@@ -151,7 +151,7 @@ export function StockTable({
 
         <div className="relative min-w-[240px] flex-1">
           <label htmlFor="stock-search" className="sr-only">
-            Search options
+            Search models
           </label>
           <span
             aria-hidden
@@ -200,7 +200,7 @@ export function StockTable({
             title="Nothing to show"
             body={
               onlyProblems
-                ? "Everything here has stock. Turn the filter off to see all options."
+                ? "Everything here has stock. Turn the filter off to see all models."
                 : `No model matches “${query}”.`
             }
           />
@@ -269,7 +269,7 @@ export function StockTable({
               }`}
             >
               {changed > 0
-                ? `${changed} option${changed === 1 ? "" : "s"} changed — not saved yet.`
+                ? `${changed} model${changed === 1 ? "" : "s"} changed — not saved yet.`
                 : result?.message}
             </p>
 

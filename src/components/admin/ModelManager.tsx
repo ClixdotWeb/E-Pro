@@ -151,7 +151,7 @@ export function ModelManager({
         >
           <span>
             <span className="block text-[14px] font-bold text-text-hi">
-              Add a {categoryName.toLowerCase().replace(/s$/, "")}
+              Add a model
             </span>
             <span className="mt-0.5 block text-[12.5px] text-text-mid">
               A new model, under a brand you already sell or a new one.
@@ -232,7 +232,7 @@ export function ModelManager({
               disabled={pending || !brand.trim() || !name.trim()}
               className="mt-5 h-11 rounded-full bg-accent px-6 text-[14px] font-bold text-black disabled:opacity-40"
             >
-              {pending ? "Adding…" : "Add device"}
+              {pending ? "Adding…" : "Add model"}
             </button>
           </div>
         )}
@@ -243,7 +243,7 @@ export function ModelManager({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={`Search ${rows.length.toLocaleString("en-IN")} devices`}
+          placeholder={`Search ${rows.length.toLocaleString("en-IN")} models`}
           aria-label="Search devices"
           autoComplete="off"
           className="h-11 min-w-[240px] flex-1 rounded-[8px] border border-hairline bg-surface-1 px-4 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
@@ -274,7 +274,7 @@ export function ModelManager({
       ) : grouped.length === 0 ? (
         <Empty
           title="Nothing matches"
-          body={`No device in ${categoryName} matches “${query}”.`}
+          body={`No model in ${categoryName} matches “${query}”.`}
         />
       ) : (
         <div className="space-y-8">
@@ -350,24 +350,28 @@ export function ModelManager({
                             </span>
                           </span>
 
-                          <span className="w-[120px] text-right text-[12.5px] text-text-mid">
+                          <span className="w-[110px] shrink-0 whitespace-nowrap text-right text-[12.5px] text-text-mid">
                             {row.onSale} of {row.skins} skins
                           </span>
 
-                          <span className="flex w-[170px] justify-end gap-3 text-[12px] font-bold">
-                            {row.active && row.onSale > 0 && (
+                          {/* Fixed columns, so every row's actions line up
+                              even when View is not shown. */}
+                          <span className="grid shrink-0 grid-cols-[52px_52px_84px_60px] items-center text-[12px] font-bold">
+                            {row.active && row.onSale > 0 ? (
                               <Link
                                 href={shopUrl(category, row)}
                                 target="_blank"
-                                className="text-text-low hover:text-text-hi"
+                                className={`${ACTION} text-text-low hover:bg-surface-2 hover:text-text-hi`}
                               >
                                 View
                               </Link>
+                            ) : (
+                              <span aria-hidden />
                             )}
                             <button
                               type="button"
                               onClick={() => setEditing(row)}
-                              className="text-accent hover:underline"
+                              className={`${ACTION} text-accent hover:bg-accent/10`}
                             >
                               Edit
                             </button>
@@ -375,7 +379,7 @@ export function ModelManager({
                               type="button"
                               onClick={() => toggle(row)}
                               disabled={pending}
-                              className="text-text-low hover:text-text-hi disabled:opacity-40"
+                              className={`${ACTION} text-text-low hover:bg-surface-2 hover:text-text-hi disabled:opacity-40`}
                             >
                               {row.active ? "Switch off" : "Switch on"}
                             </button>
@@ -383,7 +387,7 @@ export function ModelManager({
                               type="button"
                               onClick={() => remove(row)}
                               disabled={pending}
-                              className="text-text-low hover:text-danger disabled:opacity-40"
+                              className={`${ACTION} text-text-low hover:bg-danger/15 hover:text-danger disabled:opacity-40`}
                             >
                               Delete
                             </button>
@@ -401,6 +405,10 @@ export function ModelManager({
     </>
   );
 }
+
+/** One row action: same height and centring in every column. */
+const ACTION =
+  "inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[6px] px-2 transition-colors";
 
 /**
  * Where this device lives on the shop.

@@ -63,7 +63,10 @@ export function CategoryManager({ initial }: { initial: CategoryRow[] }) {
     e.preventDefault();
 
     const clean = name.trim();
-    if (!clean) return;
+    if (!clean) {
+      setError("Type the category name first, then press Add.");
+      return;
+    }
 
     setError(null);
     start(async () => {
@@ -74,6 +77,17 @@ export function CategoryManager({ initial }: { initial: CategoryRow[] }) {
       }
       setName("");
       router.refresh();
+      // Straight on to the photo: a new category with no tile is a
+      // blank square on the homepage.
+      if (r.slug)
+        openEdit({
+          slug: r.slug,
+          name: clean,
+          count: 0,
+          imageUrl: null,
+          tagline: null,
+          active: true,
+        });
     });
   }
 
@@ -169,13 +183,13 @@ ${row.count} product${row.count === 1 ? "" : "s"} will be left with no category,
               {error ??
                 (name.trim()
                   ? `It will live at /skins/${slugify(name)}`
-                  : "The device name, as a customer would say it.")}
+                  : "The category name, as a customer would say it.")}
             </p>
           </div>
 
           <button
             type="submit"
-            disabled={!name.trim() || pending}
+            disabled={pending}
             className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-accent px-6 text-[14px] font-bold text-black transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
@@ -197,7 +211,7 @@ ${row.count} product${row.count === 1 ? "" : "s"} will be left with no category,
         <div className="hidden items-center gap-4 border-b border-hairline px-5 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-text-low sm:flex">
           <span className="w-[56px]">Tile</span>
           <span className="flex-1">Category</span>
-          <span className="w-[90px] text-right">Devices</span>
+          <span className="w-[90px] text-right">Models</span>
           <span className="w-[120px] text-right">Order</span>
           <span className="w-[92px] text-right">Actions</span>
         </div>

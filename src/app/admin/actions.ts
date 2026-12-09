@@ -2,6 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { saveImage } from "@/lib/uploads";
 import { db } from "@/lib/db";
 import { currentStaff, isStaffRole } from "@/auth";
 import { UNCATEGORISED } from "@/lib/catalog-shared";
@@ -608,7 +609,6 @@ export async function moveModelToGroup(
  * the design's slug and never from the upload's own filename.
  */
 
-const DESIGN_DIR = "public/uploads/designs";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 /** Magic numbers, so the extension cannot lie about the contents. */
@@ -641,14 +641,7 @@ async function storeDesignImage(
   if (!kind)
     return { error: "Only JPG, PNG and WebP images can be used here." };
 
-  const { mkdir, writeFile } = await import("node:fs/promises");
-  const path = await import("node:path");
-
-  await mkdir(DESIGN_DIR, { recursive: true });
-  const name = `${slug}-${Date.now()}.${kind}`;
-  await writeFile(path.join(DESIGN_DIR, name), bytes);
-
-  return { url: `/uploads/designs/${name}` };
+  return { url: await saveImage(bytes, kind, slug) };
 }
 
 export type DesignInput = {

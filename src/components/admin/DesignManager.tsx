@@ -32,18 +32,7 @@ import type { DesignCategoryRow, DesignRow } from "@/lib/designs";
  * in a name does not cost an upload.
  */
 
-const DEVICES = [
-  "phone",
-  "laptop",
-  "camera",
-  "lens",
-  "tablet",
-  "gimbal",
-  "drone",
-  "gaming-consoles",
-  "wireless-earbuds",
-  "charger",
-];
+type ShopCategory = { slug: string; name: string; models: number };
 
 const BLANK = {
   id: "",
@@ -60,9 +49,11 @@ type Draft = typeof BLANK;
 export function DesignManager({
   categories,
   designs,
+  shopCategories,
 }: {
   categories: DesignCategoryRow[];
   designs: DesignRow[];
+  shopCategories: ShopCategory[];
 }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -83,7 +74,8 @@ export function DesignManager({
     ? designs.find((d) => d.id === draft.id) ?? null
     : null;
 
-  function open(d?: DesignRow) {
+  /** collection: preselect it when "Add" is pressed on its tile. */
+  function open(d?: DesignRow, collection?: string) {
     setResult(null);
     setPreview(null);
     setExtraPreviews([]);
@@ -100,7 +92,9 @@ export function DesignManager({
             price: d.priceInPaise ? String(d.priceInPaise / 100) : "",
             gallery: d.gallery,
           }
-        : { ...BLANK, categorySlug: categories[0]?.slug ?? "" },
+        : // No collection picked for them: a silent default is how a
+          // texture ended up filed under Embossed.
+          { ...BLANK, categorySlug: collection ?? "" },
     );
   }
 
@@ -116,9 +110,18 @@ export function DesignManager({
     if (file) form.set("image", file);
     for (const extra of extrasRef.current?.files ?? []) form.append("gallery", extra);
 
-    // A new design with no picture is a tile the shop cannot draw.
-    if (!file && !draft.id) {
-      setResult({ ok: false, message: "Add a photograph of the design." });
+    // Ask for what is missing in the form's own order.
+    const missing = !draft.deviceSlugs.length
+      ? "Step 1: pick at least one category."
+      : !draft.categorySlug
+        ? "Step 2: pick a collection."
+        : !file && !draft.id
+          ? "Step 3: add a photo of the design."
+          : !draft.name.trim()
+            ? "Step 4: give it a name."
+            : null;
+    if (missing) {
+      setResult({ ok: false, message: missing });
       return;
     }
 
@@ -219,12 +222,12 @@ export function DesignManager({
 
         <span className="text-[13px] text-text-low">
           {designs.length} design{designs.length === 1 ? "" : "s"} in{" "}
-          {categories.length} kind{categories.length === 1 ? "" : "s"}
+          {categories.length} collection{categories.length === 1 ? "" : "s"}
         </span>
 
         <span className="ml-auto flex items-center gap-2">
           <label htmlFor="new-kind" className="sr-only">
-            New kind of design
+            New collection
           </label>
           <input
             id="new-kind"
@@ -233,7 +236,7 @@ export function DesignManager({
             onKeyDown={(e) => {
               if (e.key === "Enter") addCategory();
             }}
-            placeholder="New kind — e.g. Marble"
+            placeholder="New collection — e.g. Marble"
             className="h-11 w-[220px] rounded-[8px] border border-hairline bg-surface-1 px-4 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
           />
           <button
@@ -242,10 +245,32 @@ export function DesignManager({
             disabled={pending || !newCategory.trim()}
             className="h-11 rounded-[8px] border border-hairline px-4 text-[13px] font-bold text-text-mid hover:border-hairline-strong hover:text-text-hi disabled:opacity-40"
           >
-            Add kind
+            Add collection
           </button>
         </span>
       </div>
+
+      {/* How a design reaches a customer, in the shop's own order. */}
+      <ol className="mb-8 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-[12px] border border-hairline bg-surface-1 px-4 py-3 text-[12.5px]">
+        <li className="mr-2 font-bold text-text-hi">On the shop:</li>
+        {[
+          ["Category", "Lens"],
+          ["Collection", "Texture"],
+          ["Design", "Black Honeycomb"],
+          ["Brand & model", "Canon RF 24-105"],
+        ].map(([step, example], i) => (
+          <li key={step} className="flex items-center gap-2">
+            {i > 0 && <span className="text-text-low" aria-hidden>→</span>}
+            <span className="rounded-full border border-hairline px-3 py-1 text-text-hi">
+              <b>{step}</b>{" "}
+              <span className="text-text-low">({example})</span>
+            </span>
+          </li>
+        ))}
+        <li className="basis-full text-text-low sm:ml-auto sm:basis-auto">
+          The price comes from Products, not from here.
+        </li>
+      </ol>
 
       {/* The collections themselves. Every one shows on the shop,
           empty or not, so every one needs a name and a tile - and an
@@ -277,16 +302,31 @@ export function DesignManager({
                   {c.name}
                 </span>
                 <span className="mt-0.5 flex items-center justify-between gap-2">
-                  <span className="text-[11.5px] text-text-low">
-                    {c.designs === 0 ? "Empty" : `${c.designs} design${c.designs === 1 ? "" : "s"}`}
+                  <span className="min-w-0 truncate text-[11.5px] text-text-low">
+                    {c.designs === 0
+                      ? "Empty — not on the shop yet"
+                      : `${c.designs} design${c.designs === 1 ? "" : "s"} · ${showsIn(
+                          designs
+                            .filter((d) => d.categorySlug === c.slug)
+                            .map((d) => d.deviceSlugs),
+                        )}`}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => openKind(c)}
-                    className="text-[11.5px] font-bold text-accent hover:underline"
-                  >
-                    Edit
-                  </button>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => open(undefined, c.slug)}
+                      className="text-[11.5px] font-bold text-accent hover:underline"
+                    >
+                      + Add
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openKind(c)}
+                      className="text-[11.5px] font-bold text-text-low hover:text-text-hi"
+                    >
+                      Edit
+                    </button>
+                  </span>
                 </span>
               </span>
             </li>
@@ -340,15 +380,26 @@ export function DesignManager({
                         {!d.active && <Pill tone="warning">Hidden</Pill>}
                       </p>
 
-                      <p className="mt-1 text-[12px] text-text-low">
-                        {d.deviceSlugs.length === 0
-                          ? "Every device"
-                          : d.deviceSlugs
-                              .map((s) => CATEGORY_LABEL[s] ?? s)
-                              .join(", ")}
-                        {d.priceInPaise > 0 &&
-                          ` · +Rs. ${(d.priceInPaise / 100).toLocaleString("en-IN")}`}
-                      </p>
+                      <dl className="mt-2 space-y-1 text-[12px]">
+                        <div className="flex gap-2">
+                          <dt className="w-[72px] shrink-0 text-text-low">Collection</dt>
+                          <dd className="font-bold text-text-hi">{c.name}</dd>
+                        </div>
+                        <div className="flex gap-2">
+                          <dt className="w-[72px] shrink-0 text-text-low">Shows in</dt>
+                          <dd className="font-bold text-text-hi">
+                            {showsIn([d.deviceSlugs])}
+                          </dd>
+                        </div>
+                        {d.priceInPaise > 0 && (
+                          <div className="flex gap-2">
+                            <dt className="w-[72px] shrink-0 text-text-low">Extra</dt>
+                            <dd className="font-bold text-text-hi">
+                              +Rs. {(d.priceInPaise / 100).toLocaleString("en-IN")}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
 
                       <div className="mt-3 flex items-center gap-4 text-[12px] font-bold">
                         <button
@@ -407,7 +458,7 @@ export function DesignManager({
               {editingKind.name}
             </h2>
             <p className="mt-1 text-[12.5px] text-text-mid">
-              This collection shows on every device page, with or without
+              This collection shows on every category page, with or without
               designs in it, so its tile is its own picture.
             </p>
 
@@ -505,8 +556,69 @@ export function DesignManager({
               {draft.id ? `Edit ${editing?.name ?? "design"}` : "Add a design"}
             </h2>
 
-            <div className="mt-5 space-y-5">
-              <Field label="Photograph">
+            <div className="mt-5 space-y-6">
+              <Field step={1} label="Which categories is this skin made for?">
+                <div className="flex flex-wrap gap-2">
+                  {shopCategories.map((c) => {
+                    const on = draft.deviceSlugs.includes(c.slug);
+                    const empty = c.models === 0;
+                    return (
+                      <button
+                        key={c.slug}
+                        type="button"
+                        disabled={empty && !on}
+                        title={empty ? "No models added in this category yet" : undefined}
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            deviceSlugs: on
+                              ? draft.deviceSlugs.filter((x) => x !== c.slug)
+                              : [...draft.deviceSlugs, c.slug],
+                          })
+                        }
+                        aria-pressed={on}
+                        className={`h-10 rounded-[8px] border px-4 text-[13px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
+                          on
+                            ? "border-accent bg-accent text-black"
+                            : "border-hairline text-text-mid hover:border-hairline-strong hover:text-text-hi"
+                        }`}
+                      >
+                        {on && "✓ "}
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-[12px] text-text-low">
+                  Tap every one that applies. Faded ones have no models yet.
+                </p>
+              </Field>
+
+              <Field step={2} label="Which collection does it belong to?">
+                <div className="flex flex-wrap gap-2">
+                  {categories.map((c) => {
+                    const on = draft.categorySlug === c.slug;
+                    return (
+                      <button
+                        key={c.slug}
+                        type="button"
+                        onClick={() => setDraft({ ...draft, categorySlug: c.slug })}
+                        aria-pressed={on}
+                        className={`h-10 rounded-[8px] border px-4 text-[13px] font-bold transition-colors ${
+                          on
+                            ? "border-accent bg-accent text-black"
+                            : "border-hairline text-text-mid hover:border-hairline-strong hover:text-text-hi"
+                        }`}
+                      >
+                        {on && "✓ "}
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+
+              <Field step={3} label="Photo of the skin">
                 <div className="flex items-center gap-4">
                   <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-[8px] border border-hairline bg-surface-2">
                     {(preview ?? editing?.imageUrl) && (
@@ -536,144 +648,115 @@ export function DesignManager({
                 </div>
               </Field>
 
-              <Field label="More photos">
-                <div className="flex flex-wrap gap-2">
-                  {draft.gallery.map((url) => (
-                    <span
-                      key={url}
-                      className="relative h-20 w-16 overflow-hidden rounded-[8px] border border-hairline bg-surface-2"
-                    >
-                      <Image src={url} alt="" fill sizes="64px" className="object-cover" />
-                      <button
-                        type="button"
-                        aria-label="Remove this photo"
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            gallery: draft.gallery.filter((u) => u !== url),
-                          })
-                        }
-                        className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-black/75 text-[12px] font-bold text-white hover:bg-danger"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                  {extraPreviews.map((url) => (
-                    <span
-                      key={url}
-                      className="relative h-20 w-16 overflow-hidden rounded-[8px] border border-accent bg-surface-2"
-                    >
-                      <Image src={url} alt="" fill sizes="64px" className="object-cover" unoptimized />
-                    </span>
-                  ))}
-                </div>
-                <input
-                  ref={extrasRef}
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) =>
-                    setExtraPreviews(
-                      [...(e.target.files ?? [])].map((f) => URL.createObjectURL(f)),
-                    )
-                  }
-                  className="mt-3 w-full text-[13px] text-text-mid file:mr-3 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-[13px] file:font-bold file:text-text-hi"
-                />
-                <p className="mt-2 text-[12px] text-text-low">
-                  Other sides, close-ups. Shown as thumbnails beside the main photo.
-                </p>
-              </Field>
-
-              <Field label="Name">
+              <Field step={4} label="Name">
                 <input
                   value={draft.name}
                   onChange={(e) =>
                     setDraft({ ...draft, name: e.target.value })
                   }
-                  placeholder="Neon Dragon"
+                  placeholder="e.g. Forged Carbon"
                   className="h-11 w-full rounded-[8px] border border-hairline bg-surface-2 px-4 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
                 />
               </Field>
 
-              <Field label="Kind of design">
-                <select
-                  value={draft.categorySlug}
-                  onChange={(e) =>
-                    setDraft({ ...draft, categorySlug: e.target.value })
-                  }
-                  className="h-11 w-full rounded-[8px] border border-hairline bg-surface-2 px-4 text-[14px] text-text-hi focus:border-accent focus:outline-none"
-                >
-                  {categories.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="Cut for">
-                <div className="flex flex-wrap gap-2">
-                  {DEVICES.map((s) => {
-                    const on = draft.deviceSlugs.includes(s);
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            deviceSlugs: on
-                              ? draft.deviceSlugs.filter((x) => x !== s)
-                              : [...draft.deviceSlugs, s],
-                          })
-                        }
-                        aria-pressed={on}
-                        className={`h-9 rounded-[6px] border px-3 text-[12px] font-bold transition-colors ${
-                          on
-                            ? "border-accent bg-accent text-black"
-                            : "border-hairline text-text-mid hover:border-hairline-strong hover:text-text-hi"
-                        }`}
-                      >
-                        {CATEGORY_LABEL[s] ?? s}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-2 text-[12px] text-text-low">
-                  Pick none and it shows on every device.
+              {/* Where it will turn up, in the shop's own words. */}
+              {draft.deviceSlugs.length > 0 && draft.categorySlug && (
+                <p className="rounded-[10px] border border-accent/40 bg-accent/10 px-4 py-3 text-[13px] text-text-hi">
+                  Customers will find it at{" "}
+                  <b>
+                    {showsIn([draft.deviceSlugs])} →{" "}
+                    {categories.find((c) => c.slug === draft.categorySlug)?.name} →{" "}
+                    {draft.name.trim() || "this design"}
+                  </b>
                 </p>
-              </Field>
+              )}
 
-              <Field label="Extra charge, if any">
-                <div className="flex items-center gap-2">
-                  <span className="text-[13px] text-text-low">Rs.</span>
-                  <input
-                    value={draft.price}
-                    onChange={(e) =>
-                      setDraft({ ...draft, price: e.target.value })
-                    }
-                    inputMode="decimal"
-                    placeholder="0"
-                    className="h-11 w-28 rounded-[8px] border border-hairline bg-surface-2 px-3 text-right text-[14px] font-bold tabular-nums text-text-hi focus:border-accent focus:outline-none"
-                  />
-                  <span className="text-[12px] text-text-low">
-                    added on top of the skin price
-                  </span>
+              <details className="rounded-[10px] border border-hairline px-4 py-3">
+                <summary className="cursor-pointer text-[13px] font-bold text-text-mid">
+                  More options (not needed)
+                </summary>
+
+                <div className="mt-4 space-y-5">
+                  <Field label="More photos">
+                    <div className="flex flex-wrap gap-2">
+                      {draft.gallery.map((url) => (
+                        <span
+                          key={url}
+                          className="relative h-20 w-16 overflow-hidden rounded-[8px] border border-hairline bg-surface-2"
+                        >
+                          <Image src={url} alt="" fill sizes="64px" className="object-cover" />
+                          <button
+                            type="button"
+                            aria-label="Remove this photo"
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                gallery: draft.gallery.filter((u) => u !== url),
+                              })
+                            }
+                            className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-black/75 text-[12px] font-bold text-white hover:bg-danger"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                      {extraPreviews.map((url) => (
+                        <span
+                          key={url}
+                          className="relative h-20 w-16 overflow-hidden rounded-[8px] border border-accent bg-surface-2"
+                        >
+                          <Image src={url} alt="" fill sizes="64px" className="object-cover" unoptimized />
+                        </span>
+                      ))}
+                    </div>
+                    <input
+                      ref={extrasRef}
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) =>
+                        setExtraPreviews(
+                          [...(e.target.files ?? [])].map((f) => URL.createObjectURL(f)),
+                        )
+                      }
+                      className="mt-3 w-full text-[13px] text-text-mid file:mr-3 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-[13px] file:font-bold file:text-text-hi"
+                    />
+                    <p className="mt-2 text-[12px] text-text-low">
+                      Other sides, close-ups. Shown beside the main photo.
+                    </p>
+                  </Field>
+
+                  <Field label="Extra charge for this design">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13px] text-text-low">Rs.</span>
+                      <input
+                        value={draft.price}
+                        onChange={(e) =>
+                          setDraft({ ...draft, price: e.target.value })
+                        }
+                        inputMode="decimal"
+                        placeholder="0"
+                        className="h-11 w-28 rounded-[8px] border border-hairline bg-surface-2 px-3 text-right text-[14px] font-bold tabular-nums text-text-hi focus:border-accent focus:outline-none"
+                      />
+                      <span className="text-[12px] text-text-low">
+                        on top of the model&apos;s price. Leave 0 normally.
+                      </span>
+                    </div>
+                  </Field>
+
+                  <label className="flex items-center gap-3 text-[14px] text-text-hi">
+                    <input
+                      type="checkbox"
+                      checked={draft.active}
+                      onChange={(e) =>
+                        setDraft({ ...draft, active: e.target.checked })
+                      }
+                      className="h-4 w-4 accent-[var(--accent)]"
+                    />
+                    Show it on the shop
+                  </label>
                 </div>
-              </Field>
-
-              <label className="flex items-center gap-3 text-[14px] text-text-hi">
-                <input
-                  type="checkbox"
-                  checked={draft.active}
-                  onChange={(e) =>
-                    setDraft({ ...draft, active: e.target.checked })
-                  }
-                  className="h-4 w-4 accent-[var(--accent)]"
-                />
-                Show it on the shop
-              </label>
+              </details>
             </div>
 
             {result && !result.ok && (
@@ -711,17 +794,35 @@ export function DesignManager({
 
 function Field({
   label,
+  step,
   children,
 }: {
   label: string;
+  step?: number;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.08em] text-text-low">
+      <p className="mb-2.5 flex items-center gap-2 text-[13.5px] font-bold text-text-hi">
+        {step && (
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-black">
+            {step}
+          </span>
+        )}
         {label}
       </p>
       {children}
     </div>
   );
+}
+
+/**
+ * "Lens, Camera" for the category pages a set of designs appears on.
+ * An empty list on any design means every category.
+ */
+function showsIn(lists: string[][]): string {
+  if (lists.length === 0) return "—";
+  if (lists.some((l) => l.length === 0)) return "Every category";
+  const all = [...new Set(lists.flat())];
+  return all.map((s) => CATEGORY_LABEL[s] ?? s).join(", ");
 }

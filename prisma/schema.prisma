@@ -509,3 +509,17 @@ model FaqItem {
 
   @@index([active, position])
 }
+
+/// A file uploaded from the dashboard, kept in the database itself.
+/// On disk, a photo uploaded from a laptop running against the live
+/// database landed on the laptop, and one uploaded in production was
+/// not served at all. Here it is wherever the database is.
+model StoredFile {
+  id        String   @id @default(cuid())
+  /// the last part of its URL: /uploads/f/<name>
+  name      String   @unique
+  type      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}

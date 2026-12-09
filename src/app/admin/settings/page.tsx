@@ -70,11 +70,11 @@ export default async function AdminSettingsPage() {
             />
             <Row
               label="Catalogue"
-              value={`${stats.products} products · ${stats.totalVariants.toLocaleString("en-IN")} options`}
+              value={`${stats.products} products · ${stats.totalVariants.toLocaleString("en-IN")} models`}
               tone="accent"
               note={
                 stats.draftVariants > 0
-                  ? `${stats.draftVariants.toLocaleString("en-IN")} options are waiting on a price.`
+                  ? `${stats.draftVariants.toLocaleString("en-IN")} models are waiting on a price.`
                   : "Everything is priced."
               }
             />

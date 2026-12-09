@@ -93,7 +93,7 @@ export default async function EditProductPage({
           </Link>
         ) : (
           <span className="text-[13px] text-text-low">
-            Not on the shop — set it to Active below to publish it.
+            Not on the shop — choose Show on shop below to publish it.
           </span>
         )}
       </div>

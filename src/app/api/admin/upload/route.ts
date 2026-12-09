@@ -1,10 +1,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { currentStaff, isStaffRole } from "@/auth";
+import { UPLOAD_ROOT, diskUploadBlockedReason, saveImage } from "@/lib/uploads";
 
 // A route rather than a Server Action: hero videos run to 45MB and
 // an action's body limit applies to every action on the site.
-const DIR = "public/uploads/site";
+const DIR = `${UPLOAD_ROOT}/site`;
 const MAX_IMAGE = 8 * 1024 * 1024;
 const MAX_VIDEO = 80 * 1024 * 1024;
 
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
   const me = await currentStaff();
   if (!me || !isStaffRole(me.role))
     return Response.json({ error: "Sign in as staff first." }, { status: 401 });
+
 
   const length = Number(req.headers.get("content-length") ?? 0);
   if (length > MAX_VIDEO + 1024 * 1024)
@@ -47,6 +49,13 @@ export async function POST(req: Request) {
       { error: isVideo ? "That video is over 80 MB." : "That image is over 8 MB." },
       { status: 413 },
     );
+
+  // Photos go to the database, so they work from any copy of the app.
+  if (kind !== "mp4" && kind !== "webm")
+    return Response.json({ url: await saveImage(bytes, kind, "site") });
+
+  const blocked = diskUploadBlockedReason();
+  if (blocked) return Response.json({ error: blocked }, { status: 409 });
 
   await mkdir(DIR, { recursive: true });
   const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${kind}`;

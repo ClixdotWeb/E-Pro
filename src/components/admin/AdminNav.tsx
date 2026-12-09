@@ -44,7 +44,7 @@ const NAV: { href: string; label: string; icon: React.ReactNode }[] = [
   },
   {
     href: "/admin/models",
-    label: "Devices",
+    label: "Models",
     icon: (
       <>
         <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
