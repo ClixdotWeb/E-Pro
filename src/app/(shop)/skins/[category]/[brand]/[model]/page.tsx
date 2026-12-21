@@ -1,7 +1,7 @@
+import { getCategoryLabels } from "@/lib/taxonomy";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CATEGORY_LABEL } from "@/lib/catalog-shared";
 import { formatPaise } from "@/lib/money";
 import { getModelPage } from "@/lib/catalog";
 import { getDesignsFor } from "@/lib/designs";
@@ -35,8 +35,9 @@ export async function generateMetadata({
 export default async function ModelSkinPage({
   params,
 }: PageProps<"/skins/[category]/[brand]/[model]">) {
+  const CATS = await getCategoryLabels();
   const { category, brand, model } = await params;
-  if (!CATEGORY_LABEL[category]) notFound();
+  if (!CATS[category]) notFound();
 
   const page = await getModelPage(category, brand, model);
   if (!page) notFound();

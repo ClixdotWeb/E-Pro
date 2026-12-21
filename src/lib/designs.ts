@@ -30,6 +30,8 @@ export type DesignRow = {
   categoryName: string;
   imageUrl: string | null;
   gallery: string[];
+  /** typed photos: MOCKUP, CUT_LAYOUT, LISTING */
+  media: { id: string; url: string; role: string }[];
   deviceSlugs: string[];
   priceInPaise: number;
   active: boolean;
@@ -73,6 +75,7 @@ function toRow(d: {
   active: boolean;
   position: number;
   category: { name: string };
+  media?: { id: string; url: string; role: string }[];
 }): DesignRow {
   return {
     id: d.id,
@@ -82,6 +85,7 @@ function toRow(d: {
     categoryName: d.category.name,
     imageUrl: d.imageUrl,
     gallery: d.gallery,
+    media: d.media ?? [],
     deviceSlugs: d.deviceSlugs,
     priceInPaise: d.priceInPaise,
     active: d.active,
@@ -93,7 +97,13 @@ function toRow(d: {
 export async function getAllDesigns(): Promise<DesignRow[]> {
   const rows = await db.design.findMany({
     orderBy: [{ categorySlug: "asc" }, { position: "asc" }, { name: "asc" }],
-    include: { category: { select: { name: true } } },
+    include: {
+      category: { select: { name: true } },
+      media: {
+        orderBy: [{ role: "asc" }, { position: "asc" }],
+        select: { id: true, url: true, role: true },
+      },
+    },
   });
   return rows.map(toRow);
 }
@@ -161,7 +171,10 @@ export type DesignPage = {
 export async function getDesignPage(slug: string): Promise<DesignPage | null> {
   const design = await db.design.findFirst({
     where: { slug, active: true },
-    include: { category: { select: { name: true } } },
+    include: {
+      category: { select: { name: true } },
+      media: { orderBy: [{ role: "asc" }, { position: "asc" }], select: { url: true, role: true } },
+    },
   });
   if (!design) return null;
 
@@ -203,7 +216,12 @@ export async function getDesignPage(slug: string): Promise<DesignPage | null> {
     categoryName: design.category.name,
     categorySlug: design.categorySlug,
     imageUrl: design.imageUrl,
-    gallery: design.gallery,
+    // Customers see the mockups and listing photos; the cut layout is
+    // for the workshop and stays out of the gallery.
+    gallery: [
+      ...design.gallery,
+      ...design.media.filter((m) => m.role !== "CUT_LAYOUT").map((m) => m.url),
+    ],
     priceInPaise: design.priceInPaise,
     devices: design.deviceSlugs,
     // Apple first, not Poco. See compareBrands.
@@ -279,22 +297,22 @@ export async function getActiveDesigns(): Promise<DesignRow[]> {
  * simply missing and falls through - that is better than a picture
  * of the wrong thing.
  */
+// Removed (wrong picture): lens:texture showed printed sheets, and
+// laptop:embossed, laptop:printed-designs and tablet:printed-designs
+// were all the same Great Wave phone case. Those pairings now fall
+// through to the collection's first design.
 const DEVICE_TILES: Record<string, string> = {
   "camera:design-patterns": "/brand/styles/design-pattern-camera.jpg",
   "camera:solid-pattern": "/brand/styles/solid-pattern-camera.jpg",
   "camera:texture": "/brand/styles/texture-camera.jpg",
 
   "lens:design-patterns": "/brand/styles/design-pattern-lens.jpg",
-  "lens:texture": "/brand/styles/texture-lens.jpg",
 
-  "laptop:embossed": "/brand/styles/empossed-laptop.jpg",
   "laptop:design-patterns": "/brand/styles/design-patterns-laptop.jpg",
   "laptop:solid-pattern": "/brand/styles/solid-pattern-laptop.jpg",
-  "laptop:printed-designs": "/brand/styles/printed-design-laptop-1.jpg",
 
   "tablet:design-patterns": "/brand/styles/design-pattern-tab.jpg",
   "tablet:solid-pattern": "/brand/styles/solid-pattern-tab.jpg",
-  "tablet:printed-designs": "/brand/styles/printed-design-tab.jpg",
 };
 
 export type DeviceCollection = {

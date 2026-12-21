@@ -1,10 +1,9 @@
+import { getCategoryLabels, getMaterialLabels } from "@/lib/taxonomy";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CatalogMedia } from "@/components/CatalogMedia";
 import { formatPaise } from "@/lib/money";
 import {
-  CATEGORY_LABEL,
-  FINISH_LABEL,
   optionLabelFor,
   rankOffers,
 } from "@/lib/catalog-shared";
@@ -27,6 +26,8 @@ export const metadata: Metadata = {
 export default async function SearchPage({
   searchParams,
 }: PageProps<"/search">) {
+  const MATS = await getMaterialLabels();
+  const CATS = await getCategoryLabels();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q : "";
   const [offers, navCategories, products] = await Promise.all([
@@ -146,12 +147,12 @@ export default async function SearchPage({
                         {offer.productTitle}
                         <span className="px-1.5">·</span>
                         {offer.category
-                          ? (CATEGORY_LABEL[offer.category] ?? offer.category)
+                          ? (CATS[offer.category] ?? offer.category)
                           : optionLabel}
                         {offer.finish && (
                           <>
                             <span className="px-1.5">·</span>
-                            {FINISH_LABEL[offer.finish] ?? offer.finish}
+                            {MATS[offer.finish] ?? offer.finish}
                           </>
                         )}
                       </p>

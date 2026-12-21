@@ -6,7 +6,9 @@
 // kind of thing that bites when the bundler changes its mind about
 // which graph the module belongs to.
 import { db } from "@/lib/db";
-import { offersLogoCutout, FINISH_LABEL } from "@/lib/catalog-shared";
+import { offersLogoCutout } from "@/lib/catalog-shared";
+import { getMaterialLabels, getMaterials } from "@/lib/taxonomy";
+import { PORTIONS, PORTION_LABEL } from "@/lib/admin/util";
 import { getSettings, logoCutoutBrandsFrom } from "@/lib/settings";
 
 /**
@@ -36,21 +38,16 @@ export type DeviceCoverages = {
   /** "Coverage" for phones, "Material" for everything else */
   optionLabel: string;
   logoCutout: boolean;
+  /** cutting layout to compare against before ordering, if any */
+  layoutDiagramUrl: string | null;
   options: CoverageOption[];
 };
 
 /**
- * Where a finish sits in the price lists' own order.
- *
- * FINISH_LABEL is written deliberately: the four materials in rising
- * price, then the three coverages from most of the body to least.
- * Anything not in it sorts after, on price.
+ * Where a finish sits: the Material table's own order (materials in
+ * rising price, then coverages from most of the body to least), which
+ * the dashboard can extend. Anything not in it sorts after, on price.
  */
-const FINISH_ORDER = Object.values(FINISH_LABEL);
-function finishRank(label: string) {
-  const i = FINISH_ORDER.indexOf(label);
-  return i === -1 ? FINISH_ORDER.length : i;
-}
 
 export async function getCoveragesFor(
   deviceModelId: string,
@@ -60,10 +57,12 @@ export async function getCoveragesFor(
     select: {
       brand: true,
       name: true,
+      layoutDiagramUrl: true,
       category: { select: { slug: true } },
       variants: {
         select: {
           id: true,
+          portion: true,
           active: true,
           stock: true,
           priceInPaise: true,
@@ -76,14 +75,26 @@ export async function getCoveragesFor(
 
   const category = model.category.slug;
   const logoBrands = logoCutoutBrandsFrom(await getSettings());
+  const [labels, order] = await Promise.all([
+    getMaterialLabels(),
+    getMaterials().then((m) => m.map((x) => x.slug)),
+  ]);
+  const rank = new Map<string, number>();
 
   const options: CoverageOption[] = model.variants
     .filter((v) => v.product.status === "ACTIVE")
     .map((v) => {
       const finish = v.product.finish;
-      const label =
-        (finish && FINISH_LABEL[finish]) ??
+      const base =
+        (finish && labels[finish]) ??
         v.product.title.replace(/^.*?-\s*/, "");
+      // A laptop part is its own option: "Printed Skin · Top (lid)".
+      const label = v.portion ? `${base} · ${PORTION_LABEL[v.portion] ?? v.portion}` : base;
+      const i = finish ? order.indexOf(finish) : -1;
+      rank.set(
+        v.id,
+        (i === -1 ? order.length : i) * 10 + Math.max(0, PORTIONS.indexOf(v.portion as never)),
+      );
 
       const unpriced = v.priceInPaise <= 0;
       const soldOut = v.stock <= 0 || !v.active;
@@ -105,7 +116,7 @@ export async function getCoveragesFor(
     .sort(
       (a, b) =>
         Number(!a.available) - Number(!b.available) ||
-        finishRank(a.label) - finishRank(b.label) ||
+        (rank.get(a.variantId) ?? 0) - (rank.get(b.variantId) ?? 0) ||
         a.priceInPaise - b.priceInPaise,
     );
 
@@ -115,6 +126,7 @@ export async function getCoveragesFor(
     category,
     optionLabel: category === "phone" ? "Coverage" : "Material",
     logoCutout: offersLogoCutout(category, model.brand, logoBrands),
+    layoutDiagramUrl: model.layoutDiagramUrl,
     options,
   };
 }

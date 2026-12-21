@@ -1,5 +1,3 @@
-import Link from "next/link";
-import Image from "next/image";
 import type { Metadata } from "next";
 import { VideoHero } from "@/components/home/VideoHero";
 import { Newsletter } from "@/components/home/Newsletter";
@@ -21,8 +19,7 @@ export const metadata: Metadata = {
  *   Our Philosophy    badge + one large centred paragraph, with
  *                     "precision," and "individuality." in accent
  *   How it works      badge + "Your Idea Our Creation" + three cards
- *   Customer story    badge + pull quote + a link, beside a video still
- *                     captioned Johnny S. / Tech Creator & Reviewer
+ *   (Customer story removed until there is a real one)
  *   newsletter        the same block as the homepage, but headed
  *                     "Join us now" rather than "Newsletter"
  *
@@ -104,65 +101,10 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      {/* ---- customer story ---- */}
-      <section className="page py-10 md:py-20">
-        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
-          <div>
-            <Badge>Customer story</Badge>
-
-            <blockquote
-              className="mt-7 max-w-xl rounded-xl px-5 py-4 text-[26px] font-bold leading-[1.3] tracking-tight text-text-hi md:text-[34px]"
-              style={{
-                backgroundImage:
-                  "linear-gradient(100deg, rgba(0,164,79,0.16) 0%, transparent 85%)",
-              }}
-            >
-              &ldquo;The 0.1mm precision fit and textured grip completely
-              transformed my device. Zero bulk, premium 3M quality, and
-              effortless bubble-free installation.&rdquo;
-            </blockquote>
-
-            <Link
-              href="/collections"
-              className="mt-8 inline-flex items-center gap-2.5 text-[14px] font-bold text-text-hi hover:text-accent"
-            >
-              Explore Our Skins
-              <span className="grid h-6 w-6 place-items-center rounded-full border border-hairline">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
-              </span>
-            </Link>
-          </div>
-
-          <figure className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-            <Image
-              src="/brand/customer-story-thumb.jpg"
-              alt="Johnny S., tech creator and reviewer, at his desk"
-              fill
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
-            />
-
-            <span className="absolute inset-0 grid place-items-center">
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-black/55 text-white backdrop-blur">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M8 5.14v14l11-7-11-7z" />
-                </svg>
-              </span>
-            </span>
-
-            <figcaption className="absolute bottom-5 left-6">
-              <span className="block text-[15px] font-bold text-white">
-                Johnny S.
-              </span>
-              <span className="mt-0.5 block text-[12px] text-white/70">
-                Tech Creator &amp; Reviewer
-              </span>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
+      {/* The "Customer story" block (Johnny S., a stock AI photo and an
+          invented quote) is gone: a made-up testimonial on a live shop
+          is a liability. Put a real customer's words and photo here
+          when there is one. */}
 
       {/* The same newsletter block, headed "Join us now" here. */}
       <Newsletter heading="Join us now" />

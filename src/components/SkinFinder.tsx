@@ -283,7 +283,7 @@ function OfferRow({
           {offer.finish && (
             <>
               <span className="px-1.5">·</span>
-              {FINISH_LABEL[offer.finish] ?? offer.finish}
+              {offer.finishLabel ?? FINISH_LABEL[offer.finish] ?? offer.finish}
             </>
           )}
         </p>

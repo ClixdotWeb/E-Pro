@@ -1,3 +1,4 @@
+import { getCategoryLabels, getMaterialLabels } from "@/lib/taxonomy";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -6,8 +7,6 @@ import { ProductCard } from "@/components/ProductCard";
 import { VariantPicker } from "@/components/VariantPicker";
 import { formatPaise } from "@/lib/money";
 import {
-  CATEGORY_LABEL,
-  FINISH_LABEL,
   optionLabelFor,
 } from "@/lib/catalog-shared";
 import {
@@ -60,6 +59,8 @@ export async function generateMetadata({
 export default async function ProductPage({
   params,
 }: PageProps<"/products/[slug]">) {
+  const MATS = await getMaterialLabels();
+  const CATS = await getCategoryLabels();
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   // A draft or archived product still has a row and a URL, but it is
@@ -69,11 +70,11 @@ export default async function ProductPage({
   const optionLabel = optionLabelFor(product);
   const settings = await getSettings();
   const finishLabel = product.finish
-    ? (FINISH_LABEL[product.finish] ?? product.finish)
+    ? (MATS[product.finish] ?? product.finish)
     : null;
   const related = await getRelatedProducts(product);
   const categoryLabel = product.category
-    ? (CATEGORY_LABEL[product.category] ?? product.category)
+    ? (CATS[product.category] ?? product.category)
     : null;
 
   return (
@@ -157,7 +158,7 @@ export default async function ProductPage({
           <div className="card p-5">
             <p className="kicker">
               {product.finish
-                ? (FINISH_LABEL[product.finish] ?? product.finish)
+                ? (MATS[product.finish] ?? product.finish)
                 : (categoryLabel ?? "Skin")}
             </p>
 

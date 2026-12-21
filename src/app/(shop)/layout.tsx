@@ -1,3 +1,4 @@
+import { getMaterialLabels } from "@/lib/taxonomy";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
@@ -25,9 +26,10 @@ export default async function ShopLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [navCategories, cartCount] = await Promise.all([
+  const [navCategories, cartCount, finishLabels] = await Promise.all([
     getNavCategories(),
     getCartCount(),
+    getMaterialLabels(),
   ]);
 
   return (
@@ -39,7 +41,11 @@ export default async function ShopLayout({
         Skip to content
       </a>
 
-      <Header navCategories={navCategories} cartCount={cartCount} />
+      <Header
+        navCategories={navCategories}
+        cartCount={cartCount}
+        finishLabels={finishLabels}
+      />
 
       <main id="main" className="flex-1">
         {children}

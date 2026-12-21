@@ -32,11 +32,14 @@ export function DesignGrid({
   name,
   designs,
   device,
+  categoryLabels = CATEGORY_LABEL,
 }: {
   slug: string;
   name: string;
   designs: DesignRow[];
   device?: string;
+  /** category names from the database; the static map is the fallback */
+  categoryLabels?: Record<string, string>;
 }) {
   const [availability, setAvailability] = useState<Availability>("all");
   const [sort, setSort] = useState<Sort>("featured");
@@ -66,7 +69,7 @@ export function DesignGrid({
         <span className="px-2">›</span>
         {device ? (
           <Link href={`/skins/${device}`} className="hover:text-accent">
-            {CATEGORY_LABEL[device] ?? device}
+            {categoryLabels[device] ?? device}
           </Link>
         ) : (
           <Link href="/designs" className="hover:text-accent">
@@ -81,7 +84,7 @@ export function DesignGrid({
         {name}
         {device && (
           <span className="ml-3 align-middle text-[15px] font-medium text-text-low">
-            for {CATEGORY_LABEL[device] ?? device}
+            for {categoryLabels[device] ?? device}
           </span>
         )}
       </h1>

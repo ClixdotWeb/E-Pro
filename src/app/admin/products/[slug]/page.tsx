@@ -5,7 +5,8 @@ import {
   ProductForm,
   type ProductDraft,
 } from "@/components/admin/ProductForm";
-import { optionLabelFor, type CatalogProduct } from "@/lib/catalog-shared";
+import type { CatalogProduct } from "@/lib/catalog-shared";
+import { getCategories, getMaterials } from "@/lib/taxonomy";
 import { getProductBySlug } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +27,16 @@ function toDraft(p: CatalogProduct): ProductDraft {
     description: p.description,
     category: p.category ?? "",
     finish: p.finish ?? "",
-    status: "active",
-    optionLabel: optionLabelFor(p),
+    // The product's real status. This used to be "active" whatever it
+    // was, so saving a hidden or archived product put it back on sale.
+    status:
+      p.status === "ACTIVE" ? "active" : p.status === "ARCHIVED" ? "archived" : "draft",
     images: p.images,
     variants: p.variants.map((v) => ({
       key: v.id,
+      existing: true,
+      deviceModelId: v.deviceModelId,
+      portion: v.portion,
       title: v.title,
       price: String(v.priceInPaise / 100),
       stock: String(v.stock),
@@ -43,7 +49,11 @@ export default async function EditProductPage({
   params,
 }: PageProps<"/admin/products/[slug]">) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const [product, categories, materials] = await Promise.all([
+    getProductBySlug(slug),
+    getCategories(),
+    getMaterials(),
+  ]);
   if (!product) notFound();
 
   return (
@@ -98,7 +108,12 @@ export default async function EditProductPage({
         )}
       </div>
 
-      <ProductForm initial={toDraft(product)} mode="edit" />
+      <ProductForm
+        initial={toDraft(product)}
+        mode="edit"
+        categories={categories}
+        materials={materials}
+      />
     </>
   );
 }

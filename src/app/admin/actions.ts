@@ -1,11 +1,23 @@
 "use server";
 
-import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { saveImage } from "@/lib/uploads";
 import { db } from "@/lib/db";
 import { currentStaff, isStaffRole } from "@/auth";
 import { UNCATEGORISED } from "@/lib/catalog-shared";
+import { saveProductCore, type ProductInput } from "@/lib/admin/products";
+import { modelSlug, slugify, toPaise, PORTIONS } from "@/lib/admin/util";
+import { reservedCollectionSlugs } from "@/lib/taxonomy";
+import {
+  checkBulkDesigns,
+  createBulkDesign,
+  isOwnUpload,
+  MEDIA_ROLES,
+  type BulkDesignRow,
+  type BulkDesignWrite,
+  type MediaRoleName,
+} from "@/lib/admin/bulk-designs";
+import { createDeviceModelCore, productsForCategory, type NewModelInput } from "@/lib/admin/models";
 
 /**
  * Everything the dashboard writes.
@@ -21,25 +33,15 @@ import { UNCATEGORISED } from "@/lib/catalog-shared";
  * reason the layout does: a token is a snapshot and revoking access
  * must take effect on the next request, not in thirty days.
  *
- * The one exception is a shop with no staff at all, which is the
- * state a fresh installation starts in: the dashboard needs an
- * admin, and the only way to make one is the dashboard. While nobody
- * holds a staff role, a signed-in user may write. That hole closes
- * by itself the moment an admin exists, and it never opens to
- * someone who is not signed in.
+ * There is no exception for a shop with no staff. The first admin
+ * of an empty database is made from the command line with
+ * `npm run admin:create`, which needs database access - not by
+ * whoever signs up first.
  */
 
 async function assertCanWrite() {
   const me = await currentStaff();
   if (me && isStaffRole(me.role)) return;
-
-  if (me) {
-    const staff = await db.user.count({
-      where: { role: { in: ["ADMIN", "STAFF"] } },
-    });
-    if (staff === 0) return;
-  }
-
   throw new Error(
     "You are not signed in as staff, so this change was refused.",
   );
@@ -71,184 +73,23 @@ export type ActionResult =
   | { ok: true; message: string; slug?: string }
   | { ok: false; message: string };
 
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
-/** Rupees typed by a human -> integer paise. Never a float near money. */
-function toPaise(rupees: string): number {
-  const n = Number(rupees);
-  if (!Number.isFinite(n) || n < 0) return 0;
-  return Math.round(n * 100);
-}
 
 /* ================= products ================= */
 
-export type VariantInput = {
-  /** existing Variant id, or empty for a new row */
-  id: string;
-  title: string;
-  price: string;
-  stock: string;
-  sku: string;
-};
-
-export type ProductInput = {
-  slug: string;
-  title: string;
-  description: string;
-  category: string;
-  finish: string;
-  status: "draft" | "active";
-  optionLabel: string;
-  variants: VariantInput[];
-};
+export type { ProductInput, VariantInput } from "@/lib/admin/products";
 
 export async function saveProduct(
   input: ProductInput,
   mode: "new" | "edit",
 ): Promise<ActionResult> {
   await assertCanWrite();
-
-  const title = input.title.trim();
-  if (!title) return { ok: false, message: "A product needs a name." };
-
-  const variants = input.variants.filter((v) => v.title.trim() || v.price.trim());
-  if (variants.length === 0) {
-    return { ok: false, message: "Add at least one option with a price." };
-  }
-  if (variants.some((v) => !v.price.trim())) {
-    return { ok: false, message: "Every option needs a price." };
-  }
-
-  const baseSlug = slugify(input.slug || title);
-  if (!baseSlug)
-    return { ok: false, message: "That name cannot become a link." };
-  let slug = baseSlug;
-
-  const categorySlug = input.category || UNCATEGORISED;
-
   try {
-    const category = await db.deviceCategory.findUnique({
-      where: { slug: categorySlug },
-    });
-    if (!category) {
-      return { ok: false, message: `No category called "${categorySlug}".` };
-    }
-
-    // The link is not editable in the form, so a new product whose name
-    // is already taken gets the next free one (-2, -3, ...) instead of
-    // an error the shop owner has no field to fix.
-    if (mode === "new") {
-      for (let n = 2; await db.product.findUnique({ where: { slug } }); n++)
-        slug = `${baseSlug}-${n}`;
-    }
-
-    const product = await db.product.upsert({
-      where: { slug },
-      update: {
-        title,
-        description: input.description.trim() || null,
-        finish: input.finish || null,
-        status: input.status === "active" ? "ACTIVE" : "DRAFT",
-      },
-      create: {
-        slug,
-        title,
-        description: input.description.trim() || null,
-        finish: input.finish || null,
-        status: input.status === "active" ? "ACTIVE" : "DRAFT",
-        tags: [],
-      },
-    });
-
-    const keptIds: string[] = [];
-
-    for (const v of variants) {
-      const name = v.title.trim() || "Default";
-      const modelSlug = slugify(`${categorySlug}-${name}`);
-
-      const model = await db.deviceModel.upsert({
-        where: { slug: modelSlug },
-        update: {
-          name,
-          brand: input.optionLabel || "Model",
-          categoryId: category.id,
-        },
-        create: {
-          slug: modelSlug,
-          name,
-          brand: input.optionLabel || "Model",
-          categoryId: category.id,
-        },
-      });
-
-      const stock = Math.max(0, Math.round(Number(v.stock) || 0));
-
-      const saved = await db.variant.upsert({
-        where: {
-          productId_deviceModelId: {
-            productId: product.id,
-            deviceModelId: model.id,
-          },
-        },
-        update: {
-          sku: v.sku.trim() || `EPRO-${slug}-${modelSlug}`.toUpperCase(),
-          priceInPaise: toPaise(v.price),
-          stock,
-          active: stock > 0,
-        },
-        create: {
-          productId: product.id,
-          deviceModelId: model.id,
-          sku: v.sku.trim() || `EPRO-${slug}-${modelSlug}`.toUpperCase(),
-          priceInPaise: toPaise(v.price),
-          stock,
-          active: stock > 0,
-        },
-      });
-
-      keptIds.push(saved.id);
-    }
-
-    // Options removed in the form go too - but only ones nobody has
-    // ordered. A variant with order history stays, because deleting it
-    // would take the line item off a past order with it.
-    const orphans = await db.variant.findMany({
-      where: { productId: product.id, id: { notIn: keptIds } },
-      select: { id: true, _count: { select: { orderItems: true } } },
-    });
-
-    const deletable = orphans.filter((o) => o._count.orderItems === 0);
-    if (deletable.length > 0) {
-      await db.variant.deleteMany({
-        where: { id: { in: deletable.map((o) => o.id) } },
-      });
-    }
-
-    const kept = orphans.length - deletable.length;
-
-    revalidateCatalog(slug);
-
-    return {
-      ok: true,
-      slug,
-      message:
-        kept > 0
-          ? `Saved. ${kept} option${kept === 1 ? "" : "s"} could not be removed — ${kept === 1 ? "it is" : "they are"} on a past order.`
-          : mode === "new"
-            ? "Product added."
-            : "Saved.",
-    };
+    const r = await saveProductCore(input, mode);
+    if (r.ok) revalidateCatalog(r.slug);
+    return r;
   } catch (e) {
-    return {
-      ok: false,
-      message: e instanceof Error ? e.message : "Could not save.",
-    };
+    return { ok: false, message: e instanceof Error ? e.message : "Could not save." };
   }
 }
 
@@ -341,6 +182,10 @@ export async function createCategory(name: string): Promise<ActionResult> {
   try {
     const exists = await db.deviceCategory.findUnique({ where: { slug } });
     if (exists) return { ok: false, message: `"${clean}" already exists.` };
+    if (await db.designCategory.findUnique({ where: { slug } }))
+      return { ok: false, message: `"${clean}" is already a design collection. Pick another name.` };
+    if (await db.material.findUnique({ where: { slug } }))
+      return { ok: false, message: `"${clean}" is already a material. Pick another name.` };
 
     const count = await db.deviceCategory.count();
     await db.deviceCategory.create({
@@ -807,6 +652,12 @@ export async function createDesignCategory(
   try {
     const exists = await db.designCategory.findUnique({ where: { slug } });
     if (exists) return { ok: false, message: `${clean} is already there.` };
+    // Collections share /collections/<slug> with categories and materials.
+    if ((await reservedCollectionSlugs()).has(slug))
+      return {
+        ok: false,
+        message: `"${clean}" is already the name of a category or material. Pick a different collection name.`,
+      };
 
     const last = await db.designCategory.findFirst({
       orderBy: { position: "desc" },
@@ -1082,125 +933,49 @@ export async function deleteReview(id: string): Promise<ActionResult> {
  * by "add the iPhone 17".
  */
 
-/** Matches the importer, so a model added here slugs like its siblings. */
-function modelSlug(category: string, brand: string, name: string): string {
-  return slugify(`${category}-${brand}-${name}`);
+
+
+export type { NewModelInput as DeviceModelInput } from "@/lib/admin/models";
+
+export async function createDeviceModel(input: NewModelInput): Promise<ActionResult> {
+  await assertCanWrite();
+  try {
+    const r = await createDeviceModelCore(input);
+    if (r.ok) {
+      revalidateCatalog();
+      safeRevalidate("/admin/models");
+    }
+    return r.ok ? { ok: true, message: r.message, slug: r.slug } : r;
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not add the model." };
+  }
 }
 
-function skuFor(finish: string, slug: string): string {
-  const full = `EPRO-${finish}-${slug}`.toUpperCase();
-  if (full.length <= 64) return full;
-  // Two long names sharing a prefix must not collide, so the tail is
-  // a hash of the whole string rather than a counter.
-  const hash = createHash("sha1").update(full).digest("hex").slice(0, 7);
-  return `${full.slice(0, 56)}-${hash.toUpperCase()}`;
+/** What a category sells now, for the "one price per material" form. */
+export async function getCategoryProducts(category: string) {
+  await assertCanWrite();
+  return productsForCategory(category);
 }
 
-export type DeviceModelInput = {
-  category: string;
-  brand: string;
-  name: string;
-  /** give it whatever the rest of the category sells */
-  withSkins: boolean;
-};
-
-export async function createDeviceModel(
-  input: DeviceModelInput,
+/** Laptop parts and the cutting layout a customer checks against. */
+export async function setModelExtras(
+  id: string,
+  input: { portions: string[]; layoutDiagramUrl: string | null },
 ): Promise<ActionResult> {
   await assertCanWrite();
-
-  const brand = input.brand.trim();
-  const name = input.name.trim();
-  if (!brand) return { ok: false, message: "Which brand is it?" };
-  if (!name) return { ok: false, message: "The model needs a name." };
-
   try {
-    const category = await db.deviceCategory.findUnique({
-      where: { slug: input.category },
-      select: { id: true, name: true },
+    await db.deviceModel.update({
+      where: { id },
+      data: {
+        portions: PORTIONS.filter((p) => input.portions.includes(p)),
+        layoutDiagramUrl: input.layoutDiagramUrl || null,
+      },
     });
-    if (!category) return { ok: false, message: "No such category." };
-
-    const slug = modelSlug(input.category, brand, name);
-    const clash = await db.deviceModel.findUnique({
-      where: { slug },
-      select: { id: true },
-    });
-    if (clash)
-      return { ok: false, message: `${brand} ${name} is already there.` };
-
-    const model = await db.deviceModel.create({
-      data: { slug, brand, name, categoryId: category.id },
-      select: { id: true },
-    });
-
-    let added = 0;
-
-    if (input.withSkins) {
-      // What this category sells, and for how much. The price is the
-      // one most of its siblings carry rather than an average: an
-      // average of 899 and 1299 is a number nobody has ever charged.
-      const siblings = await db.variant.findMany({
-        where: { deviceModel: { categoryId: category.id }, productId: { not: undefined } },
-        select: { productId: true, priceInPaise: true },
-      });
-
-      const byProduct = new Map<string, Map<number, number>>();
-      for (const v of siblings) {
-        const counts = byProduct.get(v.productId) ?? new Map<number, number>();
-        counts.set(v.priceInPaise, (counts.get(v.priceInPaise) ?? 0) + 1);
-        byProduct.set(v.productId, counts);
-      }
-
-      const products = await db.product.findMany({
-        where: { id: { in: [...byProduct.keys()] } },
-        select: { id: true, slug: true, finish: true },
-      });
-
-      for (const p of products) {
-        const counts = byProduct.get(p.id);
-        if (!counts) continue;
-
-        let price = 0;
-        let best = -1;
-        for (const [paise, n] of counts) {
-          if (n > best || (n === best && paise > price)) {
-            best = n;
-            price = paise;
-          }
-        }
-        if (price <= 0) continue;
-
-        await db.variant.create({
-          data: {
-            productId: p.id,
-            deviceModelId: model.id,
-            sku: skuFor(p.finish ?? p.slug, slug),
-            priceInPaise: price,
-            stock: 10,
-            active: true,
-          },
-        });
-        added++;
-      }
-    }
-
     revalidateCatalog();
     safeRevalidate("/admin/models");
-
-    return {
-      ok: true,
-      message:
-        added > 0
-          ? `${brand} ${name} added with ${added} skin${added === 1 ? "" : "s"}.`
-          : `${brand} ${name} added. Give it skins and a price before it can be bought.`,
-      slug,
-    };
+    return { ok: true, message: "Saved." };
   } catch (e) {
-    return {
-      ok: false,
-      message: e instanceof Error ? e.message : "Could not add the model.",
-    };
+    return { ok: false, message: e instanceof Error ? e.message : "Could not save." };
   }
 }
 
@@ -1651,4 +1426,120 @@ export async function moveFaq(
       message: e instanceof Error ? e.message : "Could not move it.",
     };
   }
+}
+
+/* ================= materials & model choices ================= */
+
+/** A new material tier (e.g. Carbon Fibre), added from the product form. */
+export async function createMaterial(
+  name: string,
+  kind: "material" | "coverage" = "material",
+): Promise<ActionResult> {
+  await assertCanWrite();
+  const clean = name.trim();
+  const slug = slugify(clean);
+  if (!slug) return { ok: false, message: "Give the material a name." };
+  try {
+    if (await db.material.findUnique({ where: { slug } }))
+      return { ok: false, message: `${clean} is already a material.` };
+    if (await db.designCategory.findUnique({ where: { slug } }))
+      return { ok: false, message: `"${clean}" is already a design collection. Pick another name.` };
+    if (await db.deviceCategory.findUnique({ where: { slug } }))
+      return { ok: false, message: `"${clean}" is already a category. Pick another name.` };
+    const last = await db.material.findFirst({ orderBy: { position: "desc" }, select: { position: true } });
+    await db.material.create({
+      data: { slug, name: clean, kind, position: (last?.position ?? -1) + 1 },
+    });
+    revalidateCatalog();
+    return { ok: true, message: `${clean} added.`, slug };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not add it." };
+  }
+}
+
+export type ModelChoice = {
+  id: string;
+  label: string;
+  portions: string[];
+};
+
+/** Every model in a category, for the product form's picker. */
+export async function getModelChoices(category: string): Promise<ModelChoice[]> {
+  await assertCanWrite();
+  const rows = await db.deviceModel.findMany({
+    where: { category: { slug: category } },
+    orderBy: [{ brand: "asc" }, { name: "asc" }],
+    select: { id: true, brand: true, name: true, portions: true },
+  });
+  return rows.map((m) => ({
+    id: m.id,
+    label: m.name.toLowerCase().startsWith(m.brand.toLowerCase())
+      ? m.name
+      : `${m.brand} ${m.name}`,
+    portions: PORTIONS.filter((p) => m.portions.includes(p)),
+  }));
+}
+
+/* ================= bulk designs & typed media ================= */
+
+/** The dry run: every problem with a batch, nothing written. */
+export async function validateBulkDesigns(rows: BulkDesignRow[]) {
+  await assertCanWrite();
+  return checkBulkDesigns(rows.slice(0, 1000));
+}
+
+export async function importBulkDesign(row: BulkDesignWrite): Promise<ActionResult> {
+  await assertCanWrite();
+  try {
+    const r = await createBulkDesign(row);
+    if (!r.ok) return r;
+    return { ok: true, message: `${row.name} added.`, slug: r.slug };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not add it." };
+  }
+}
+
+/** Call once after a batch, not per design. */
+export async function finishBulkImport(): Promise<void> {
+  await assertCanWrite();
+  revalidateCatalog();
+  safeRevalidate("/admin/designs");
+}
+
+export async function addDesignMedia(
+  designId: string,
+  url: string,
+  role: MediaRoleName,
+): Promise<ActionResult> {
+  await assertCanWrite();
+  if (!isOwnUpload(url)) return { ok: false, message: "That photo is not one of this shop's uploads." };
+  if (!MEDIA_ROLES.includes(role)) return { ok: false, message: "Unknown photo type." };
+  const last = await db.mediaAsset.findFirst({
+    where: { designId, role },
+    orderBy: { position: "desc" },
+    select: { position: true },
+  });
+  await db.mediaAsset.create({
+    data: { designId, url, role, position: (last?.position ?? -1) + 1 },
+  });
+  revalidateCatalog();
+  safeRevalidate("/admin/designs");
+  return { ok: true, message: "Photo added." };
+}
+
+export async function setDesignMediaRole(id: string, role: MediaRoleName): Promise<ActionResult> {
+  await assertCanWrite();
+  if (!MEDIA_ROLES.includes(role)) return { ok: false, message: "Unknown photo type." };
+  await db.mediaAsset.update({ where: { id }, data: { role } });
+  revalidateCatalog();
+  safeRevalidate("/admin/designs");
+  return { ok: true, message: "Saved." };
+}
+
+export async function deleteDesignMedia(id: string): Promise<ActionResult> {
+  await assertCanWrite();
+  await db.mediaAsset.delete({ where: { id } });
+  revalidateCatalog();
+  safeRevalidate("/admin/designs");
+  return { ok: true, message: "Photo removed." };
 }

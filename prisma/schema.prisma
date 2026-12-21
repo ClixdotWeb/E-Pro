@@ -186,9 +186,16 @@ model DeviceModel {
   name       String
   categoryId String
   active     Boolean @default(true)
+  /// Parts sold separately, laptops only: TOP, INSIDE, BOTTOM. Empty
+  /// for every other device, which is sold as one piece.
+  portions         String[] @default([])
+  /// The cutting layout a customer compares with their own device to
+  /// confirm the model number before ordering.
+  layoutDiagramUrl String?
 
   category DeviceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   variants Variant[]
+  media    MediaAsset[]
 
   @@index([categoryId, brand])
 }
@@ -197,6 +204,8 @@ model Variant {
   id            String @id @default(cuid())
   productId     String
   deviceModelId String
+  /// "" for a one-piece skin; TOP / INSIDE / BOTTOM for a laptop part.
+  portion       String @default("")
   sku           String @unique
 
   priceInPaise     Int
@@ -211,7 +220,7 @@ model Variant {
   cartItems   CartItem[]
   orderItems  OrderItem[]
 
-  @@unique([productId, deviceModelId])
+  @@unique([productId, deviceModelId, portion])
   @@index([deviceModelId])
 }
 
@@ -471,6 +480,7 @@ model Design {
   updatedAt DateTime @updatedAt
 
   category DesignCategory @relation(fields: [categorySlug], references: [slug], onDelete: Restrict)
+  media    MediaAsset[]
 
   @@index([categorySlug, position])
   @@index([active])
@@ -522,4 +532,42 @@ model StoredFile {
   size      Int
   data      Bytes
   createdAt DateTime @default(now())
+}
+
+/// What a skin is made of (Printed Skin, Korean Skin...) or, for
+/// phones, how much it covers. Product.finish holds the slug. A table
+/// rather than a list in code, so a new tier such as Carbon Fibre is
+/// added from the dashboard.
+model Material {
+  slug     String @id
+  name     String
+  position Int    @default(0)
+  /// "material" for a finish, "coverage" for how much of a phone it covers
+  kind     String @default("material")
+}
+
+enum MediaRole {
+  /// the design shown on a device, for the listing and product page
+  MOCKUP
+  /// the cut-out template, for the workshop and model checks
+  CUT_LAYOUT
+  /// extra listing photos
+  LISTING
+}
+
+/// A typed photo on a design or a device model.
+model MediaAsset {
+  id            String    @id @default(cuid())
+  url           String
+  role          MediaRole
+  position      Int       @default(0)
+  designId      String?
+  deviceModelId String?
+  createdAt     DateTime  @default(now())
+
+  design      Design?      @relation(fields: [designId], references: [id], onDelete: Cascade)
+  deviceModel DeviceModel? @relation(fields: [deviceModelId], references: [id], onDelete: Cascade)
+
+  @@index([designId, role, position])
+  @@index([deviceModelId, role])
 }

@@ -44,8 +44,11 @@ export function DesignConfigurator({
   design,
   device,
   whatsapp,
+  categoryLabels = CATEGORY_LABEL,
 }: {
   design: DesignPage;
+  /** category names from the database; the static map is the fallback */
+  categoryLabels?: Record<string, string>;
   /** the category the customer came in through, if any */
   device?: string;
   /** the shop's WhatsApp number, read from settings on the server */
@@ -85,7 +88,10 @@ export function DesignConfigurator({
 
   // Only phones ask a question here; everything else is sold in one
   // skin and its single option is taken for the customer.
-  const asksCoverage = chosenDevice?.optionLabel === "Coverage";
+  // Phones always choose a coverage; anything else chooses only when
+  // there is more than one material (or laptop part) to choose from.
+  const asksCoverage =
+    chosenDevice?.optionLabel === "Coverage" || (chosenDevice?.options.length ?? 0) > 1;
 
   const chosen =
     chosenDevice?.options.find((o) => o.variantId === variantId) ?? null;
@@ -164,7 +170,7 @@ export function DesignConfigurator({
         : !chosenDevice
           ? "Pick your model"
           : asksCoverage
-            ? "Pick a coverage"
+            ? `Pick a ${chosenDevice.optionLabel.toLowerCase()}`
             : "Not available for this model";
 
   return (
@@ -245,7 +251,7 @@ export function DesignConfigurator({
             <div key={category} className="mt-3">
               {brandGroups.length > 1 && (
                 <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-text-low">
-                  {CATEGORY_LABEL[category] ?? category}
+                  {categoryLabels[category] ?? category}
                 </p>
               )}
               {/* Wrapped, not a scrolling strip: a brand hidden behind
@@ -319,13 +325,37 @@ export function DesignConfigurator({
               Checking what we cut for it…
             </p>
           )}
+
+          {/* The cutting layout, so the customer can match it to their
+              own device before paying for the wrong model. */}
+          {chosenDevice?.layoutDiagramUrl && (
+            <a
+              href={chosenDevice.layoutDiagramUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 flex items-center gap-3 rounded-[var(--r-sm)] border border-hairline bg-surface-1 p-3 text-[13px] text-text-hi hover:border-accent"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={chosenDevice.layoutDiagramUrl}
+                alt={`Cutting layout for ${chosenDevice.deviceName}`}
+                className="h-16 w-16 shrink-0 rounded-[6px] bg-white object-contain"
+              />
+              <span>
+                <b className="block">Check your model</b>
+                <span className="text-[12px] text-text-mid">
+                  Compare this layout with your device before ordering.
+                </span>
+              </span>
+            </a>
+          )}
         </Step>
 
         {/* 3. coverage - phones only, once there is a device to price */}
         {chosenDevice && asksCoverage && (
         <Step
           n={3}
-          title="Coverage option"
+          title={chosenDevice.optionLabel === "Coverage" ? "Coverage option" : "Material"}
           required
           value={chosen?.label}
         >

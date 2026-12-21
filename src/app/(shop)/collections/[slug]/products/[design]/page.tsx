@@ -1,3 +1,4 @@
+import { getCategoryLabels } from "@/lib/taxonomy";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -7,7 +8,6 @@ import { CraftedBand } from "@/components/designs/CraftedBand";
 import { DesignCards, type DesignCard } from "@/components/designs/DesignCards";
 import { RecentlyViewed } from "@/components/designs/RecentlyViewed";
 import { Faq } from "@/components/home/Faq";
-import { CATEGORY_LABEL } from "@/lib/catalog-shared";
 import { formatPaise } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 
@@ -48,6 +48,7 @@ export default async function CollectionProductPage({
   params,
   searchParams,
 }: PageProps<"/collections/[slug]/products/[design]">) {
+  const CATS = await getCategoryLabels();
   const { slug, design } = await params;
   const sp = await searchParams;
   const device = typeof sp.device === "string" ? sp.device : undefined;
@@ -94,7 +95,7 @@ export default async function CollectionProductPage({
         <span className="px-2">›</span>
         {device ? (
           <Link href={`/skins/${device}`} className="hover:text-accent">
-            {CATEGORY_LABEL[device] ?? device}
+            {CATS[device] ?? device}
           </Link>
         ) : (
           <Link href="/designs" className="hover:text-accent">
@@ -109,7 +110,12 @@ export default async function CollectionProductPage({
         <span className="text-text-mid">{page.name}</span>
       </nav>
 
-      <DesignConfigurator design={page} device={device} whatsapp={whatsapp} />
+      <DesignConfigurator
+        design={page}
+        device={device}
+        whatsapp={whatsapp}
+        categoryLabels={CATS}
+      />
 
       <CraftedBand />
       <Faq inPage />

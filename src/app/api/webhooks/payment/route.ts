@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { paymentProvider, paymentStatus } from "@/lib/payments";
-import { markPaid, markPaymentFailed } from "@/app/payment-actions";
+import { markPaid, markPaymentFailed } from "@/lib/payments/settle";
 
 /**
  * The gateway calling us back.

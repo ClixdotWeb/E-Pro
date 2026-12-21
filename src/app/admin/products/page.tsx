@@ -1,3 +1,4 @@
+import { getCategoryLabels } from "@/lib/taxonomy";
 import { PageHeader } from "@/components/admin/ui";
 import { ProductTable } from "@/components/admin/ProductTable";
 import { getAllProducts } from "@/lib/catalog";
@@ -24,7 +25,11 @@ export default async function AdminProductsPage({
         action={{ label: "Add product", href: "/admin/products/new" }}
       />
 
-      <ProductTable products={products} initialFilter={filter} />
+      <ProductTable
+        products={products}
+        initialFilter={filter}
+        categoryLabels={await getCategoryLabels()}
+      />
     </>
   );
 }

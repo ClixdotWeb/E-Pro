@@ -38,9 +38,11 @@ const FILTERS: { id: Filter; label: string }[] = [
 export function ProductTable({
   products,
   initialFilter = "all",
+  categoryLabels = CATEGORY_LABEL,
 }: {
   products: CatalogProduct[];
   initialFilter?: Filter;
+  categoryLabels?: Record<string, string>;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>(initialFilter);
@@ -209,7 +211,7 @@ export function ProductTable({
                   </p>
                   <p className="mt-1 truncate text-[12px] text-text-low">
                     {p.category
-                      ? (CATEGORY_LABEL[p.category] ?? p.category)
+                      ? (categoryLabels[p.category] ?? p.category)
                       : "No category"}
                     <span className="px-1.5">·</span>
                     {p.variants.length} option

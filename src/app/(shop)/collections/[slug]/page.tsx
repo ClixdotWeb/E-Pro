@@ -1,10 +1,9 @@
+import { getCategoryLabels, getMaterialLabels } from "@/lib/taxonomy";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import {
-  CATEGORY_LABEL,
-  FINISH_LABEL,
   type CatalogProduct,
 } from "@/lib/catalog-shared";
 import { getProductsForCategory, getProductsForFinish } from "@/lib/catalog";
@@ -37,8 +36,6 @@ import { DesignGrid } from "@/components/designs/DesignGrid";
  * design grid has real ones.
  */
 
-const ALL_CATEGORY_SLUGS = Object.keys(CATEGORY_LABEL);
-const ALL_FINISH_SLUGS = Object.keys(FINISH_LABEL);
 
 type Resolved = {
   kind: "category" | "finish";
@@ -48,20 +45,23 @@ type Resolved = {
 };
 
 async function resolve(slug: string): Promise<Resolved | null> {
-  if (ALL_CATEGORY_SLUGS.includes(slug)) {
+  // Categories and materials come from the database, so ones added in
+  // the dashboard resolve here too.
+  const [cats, mats] = await Promise.all([getCategoryLabels(), getMaterialLabels()]);
+  if (cats[slug]) {
     return {
       kind: "category",
       slug,
-      label: CATEGORY_LABEL[slug],
+      label: cats[slug],
       products: await getProductsForCategory(slug),
     };
   }
 
-  if (ALL_FINISH_SLUGS.includes(slug)) {
+  if (mats[slug]) {
     return {
       kind: "finish",
       slug,
-      label: FINISH_LABEL[slug],
+      label: mats[slug],
       products: await getProductsForFinish(slug),
     };
   }
@@ -117,6 +117,7 @@ export default async function CollectionPage({
         name={collection.name}
         designs={collection.designs}
         device={device}
+        categoryLabels={await getCategoryLabels()}
       />
     );
 

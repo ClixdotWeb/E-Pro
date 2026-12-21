@@ -1,7 +1,7 @@
+import { getCategoryLabels } from "@/lib/taxonomy";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CATEGORY_LABEL } from "@/lib/catalog-shared";
 import { getModelsForBrand } from "@/lib/catalog";
 import { ModelPicker } from "@/components/skins/ModelPicker";
 
@@ -17,12 +17,13 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: PageProps<"/skins/[category]/[brand]">): Promise<Metadata> {
+  const CATS = await getCategoryLabels();
   const { category, brand } = await params;
   const found = await getModelsForBrand(category, brand);
   if (!found) return { title: "Not found" };
 
   return {
-    title: `${found.brand} ${CATEGORY_LABEL[category] ?? category} Skins`,
+    title: `${found.brand} ${CATS[category] ?? category} Skins`,
     description: `Skins cut for ${found.models.length} ${found.brand} models.`,
   };
 }
@@ -30,8 +31,9 @@ export async function generateMetadata({
 export default async function BrandPage({
   params,
 }: PageProps<"/skins/[category]/[brand]">) {
+  const CATS = await getCategoryLabels();
   const { category, brand } = await params;
-  if (!CATEGORY_LABEL[category]) notFound();
+  if (!CATS[category]) notFound();
 
   const found = await getModelsForBrand(category, brand);
   if (!found) notFound();
@@ -44,7 +46,7 @@ export default async function BrandPage({
         </Link>
         <span className="px-2">/</span>
         <Link href={`/skins/${category}`} className="hover:text-accent">
-          {CATEGORY_LABEL[category]}
+          {CATS[category]}
         </Link>
         <span className="px-2">/</span>
         <span className="text-text-mid">{found.brand}</span>
@@ -55,7 +57,7 @@ export default async function BrandPage({
           Find your model
         </span>
         <h1 className="mt-3 text-[32px] font-bold leading-tight text-text-hi md:text-[40px]">
-          {found.brand} {CATEGORY_LABEL[category]} Skins
+          {found.brand} {CATS[category]} Skins
         </h1>
       </header>
 

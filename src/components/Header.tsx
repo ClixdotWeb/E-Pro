@@ -16,6 +16,7 @@ import { ThemeToggle } from "./ThemeToggle";
  */
 type HeaderCategory = {
   slug: string;
+  name?: string;
   count?: number;
   /** finish slugs the catalogue offers for this device */
   finishes?: string[];
@@ -61,15 +62,23 @@ const SKIN_ORDER: { slug: string; label: string }[] = [
   { slug: "charger", label: "Charger" },
 ];
 
-function buildSkinMenu(navCategories: HeaderCategory[]) {
-  return SKIN_ORDER.map(({ slug, label }) => ({
+function buildSkinMenu(
+  navCategories: HeaderCategory[],
+  finishLabels: Record<string, string>,
+) {
+  // The database's categories, in the dashboard's order, when the
+  // server sent names; the fixed list only for the bare 404 page.
+  const order = navCategories.some((c) => c.name)
+    ? navCategories.map((c) => ({ slug: c.slug, label: c.name ?? c.slug }))
+    : SKIN_ORDER;
+  return order.map(({ slug, label }) => ({
     slug,
     label,
     count: navCategories.find((c) => c.slug === slug)?.count,
     finishes: (
       navCategories.find((c) => c.slug === slug)?.finishes ?? []
     ).map((f) => ({
-      label: FINISH_LABEL[f] ?? f,
+      label: finishLabels[f] ?? FINISH_LABEL[f] ?? f,
       href: `/collections/${f}`,
     })),
   }));
@@ -153,11 +162,14 @@ const NAV = [
 export function Header({
   navCategories,
   cartCount = 0,
+  finishLabels = {},
 }: {
   navCategories: HeaderCategory[];
   cartCount?: number;
+  /** material names from the database */
+  finishLabels?: Record<string, string>;
 }) {
-  const skinMenu = buildSkinMenu(navCategories);
+  const skinMenu = buildSkinMenu(navCategories, finishLabels);
   const [skinOpen, setSkinOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();

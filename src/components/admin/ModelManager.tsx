@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Empty, Pill } from "./ui";
 import {
   createDeviceModel,
   deleteDeviceModel,
+  getCategoryProducts,
+  setModelExtras,
   updateDeviceModel,
 } from "@/app/admin/actions";
+import { PORTIONS, PORTION_LABEL } from "@/lib/admin/util";
+import { uploadFile } from "./upload";
 import { urlSlug } from "@/lib/catalog-shared";
 import type { AdminModelRow } from "@/lib/catalog";
 
@@ -25,11 +29,15 @@ import type { AdminModelRow } from "@/lib/catalog";
  * comes into being; the box offers the ones already in use and
  * accepts anything else.
  *
- * Adding offers to give the device the same skins the rest of the
- * category sells, at the same price. Without that a new device gets
- * a page saying "we cut skins for this, but it is not priced yet",
- * which is not what anyone means by adding the iPhone 17.
+ * Adding asks where the new model's prices come from: copied from
+ * the closest model, typed once per material, or left for later. A
+ * lens is not priced like its neighbours just because most of them
+ * cost the same. Laptops also say which parts they have, and any
+ * model can carry a cutting layout for customers to check against.
  */
+
+type PriceMode = "copy" | "base" | "none";
+type CategoryProduct = { id: string; title: string };
 
 export function ModelManager({
   category,
@@ -45,7 +53,16 @@ export function ModelManager({
   const [adding, setAdding] = useState(false);
   const [brand, setBrand] = useState("");
   const [name, setName] = useState("");
-  const [withSkins, setWithSkins] = useState(true);
+  const [priceMode, setPriceMode] = useState<PriceMode>(rows.length ? "copy" : "none");
+  const [copyFrom, setCopyFrom] = useState("");
+  const [products, setProducts] = useState<CategoryProduct[]>([]);
+  const [basePrices, setBasePrices] = useState<Record<string, string>>({});
+  const [stock, setStock] = useState("10");
+  const isLaptop = category === "laptop";
+  const [portions, setPortions] = useState<string[]>(isLaptop ? ["TOP", "INSIDE", "BOTTOM"] : []);
+  const [diagram, setDiagram] = useState<File | null>(null);
+  const [editPortions, setEditPortions] = useState<string[]>([]);
+  const [editDiagram, setEditDiagram] = useState<File | null>(null);
   const [editing, setEditing] = useState<AdminModelRow | null>(null);
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(
@@ -75,16 +92,61 @@ export function ModelManager({
     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [shown]);
 
+  // The products this category sells, for "one price per material".
+  useEffect(() => {
+    if (!adding || priceMode !== "base") return;
+    let live = true;
+    getCategoryProducts(category)
+      .then((p) => live && setProducts(p))
+      .catch(() => live && setProducts([]));
+    return () => {
+      live = false;
+    };
+  }, [adding, priceMode, category]);
+
   function add() {
     setResult(null);
+    if (priceMode === "copy" && !copyFrom) {
+      setResult({ ok: false, message: "Pick the model to copy prices from." });
+      return;
+    }
     start(async () => {
-      const r = await createDeviceModel({ category, brand, name, withSkins });
+      let layoutDiagramUrl: string | null = null;
+      if (diagram) {
+        const up = await uploadFile(diagram);
+        if ("error" in up) {
+          setResult({ ok: false, message: up.error });
+          return;
+        }
+        layoutDiagramUrl = up.url;
+      }
+      const r = await createDeviceModel({
+        category,
+        brand,
+        name,
+        portions,
+        layoutDiagramUrl,
+        stock: Number(stock) || 0,
+        pricing:
+          priceMode === "copy"
+            ? { mode: "copy", fromModelId: copyFrom }
+            : priceMode === "base"
+              ? { mode: "base", prices: basePrices }
+              : { mode: "none" },
+      });
       setResult(r);
       if (r.ok) {
         setName("");
+        setDiagram(null);
         router.refresh();
       }
     });
+  }
+
+  function startEdit(row: AdminModelRow) {
+    setEditing(row);
+    setEditPortions(row.portions);
+    setEditDiagram(null);
   }
 
   function save() {
@@ -96,6 +158,25 @@ export function ModelManager({
         name: editing.name,
         active: editing.active,
       });
+      let layoutDiagramUrl = editing.layoutDiagramUrl;
+      if (r.ok && editDiagram) {
+        const up = await uploadFile(editDiagram);
+        if ("error" in up) {
+          setResult({ ok: false, message: up.error });
+          return;
+        }
+        layoutDiagramUrl = up.url;
+      }
+      if (r.ok) {
+        const x = await setModelExtras(editing.id, {
+          portions: editPortions,
+          layoutDiagramUrl,
+        });
+        if (!x.ok) {
+          setResult(x);
+          return;
+        }
+      }
       setResult(r);
       if (r.ok) {
         setEditing(null);
@@ -209,22 +290,157 @@ export function ModelManager({
               </div>
             </div>
 
-            <label className="mt-4 flex items-start gap-3 text-[13.5px] text-text-hi">
-              <input
-                type="checkbox"
-                checked={withSkins}
-                onChange={(e) => setWithSkins(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
-              />
-              <span>
-                Give it the same skins as the rest of {categoryName}
-                <span className="mt-0.5 block text-[12px] text-text-mid">
-                  Same coverages or materials, at the price most of them
-                  carry. Without this it goes on the site with nothing to
-                  buy.
-                </span>
-              </span>
-            </label>
+            {isLaptop && (
+              <fieldset className="mt-5">
+                <legend className="mb-2 text-[12px] font-bold uppercase tracking-[0.08em] text-text-low">
+                  Parts this laptop has
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {PORTIONS.map((p) => {
+                    const on = portions.includes(p);
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() =>
+                          setPortions((x) => (on ? x.filter((y) => y !== p) : [...x, p]))
+                        }
+                        className={`h-9 rounded-[8px] border px-3 text-[12.5px] font-bold ${
+                          on ? "border-accent bg-accent text-black" : "border-hairline text-text-mid"
+                        }`}
+                      >
+                        {on && "✓ "}
+                        {PORTION_LABEL[p]}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-[12px] text-text-mid">Not every laptop has a bottom skin.</p>
+              </fieldset>
+            )}
+
+            <fieldset className="mt-5">
+              <legend className="mb-2 text-[12px] font-bold uppercase tracking-[0.08em] text-text-low">
+                Prices
+              </legend>
+              <div className="space-y-2 text-[13.5px] text-text-hi">
+                <label className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    name="price-mode"
+                    checked={priceMode === "copy"}
+                    onChange={() => setPriceMode("copy")}
+                    disabled={rows.length === 0}
+                    className="mt-1 accent-[var(--accent)]"
+                  />
+                  <span className="flex-1">
+                    Copy from the closest model
+                    {priceMode === "copy" && (
+                      <select
+                        aria-label="Model to copy prices from"
+                        value={copyFrom}
+                        onChange={(e) => setCopyFrom(e.target.value)}
+                        className="mt-2 block h-10 w-full max-w-md rounded-[8px] border border-hairline bg-surface-2 px-3 text-[13px]"
+                      >
+                        <option value="">Pick a model…</option>
+                        {rows
+                          .filter((r) => r.skins > 0)
+                          .map((r) => (
+                            <option key={r.id} value={r.id}>
+                              {r.brand} {r.name}
+                            </option>
+                          ))}
+                      </select>
+                    )}
+                  </span>
+                </label>
+                <label className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    name="price-mode"
+                    checked={priceMode === "base"}
+                    onChange={() => setPriceMode("base")}
+                    className="mt-1 accent-[var(--accent)]"
+                  />
+                  <span className="flex-1">
+                    Type one price per material
+                    {priceMode === "base" && (
+                      <span className="mt-2 block space-y-2">
+                        {products.length === 0 && (
+                          <span className="block text-[12px] text-text-mid">
+                            {categoryName} has no products yet. Add the model with no price,
+                            then create a product for it.
+                          </span>
+                        )}
+                        {products.flatMap((p) =>
+                          (portions.length ? portions : [""]).map((part) => {
+                            const key = part ? `${p.id}:${part}` : p.id;
+                            return (
+                              <span key={key} className="flex items-center gap-3">
+                                <span className="w-56 truncate text-[12.5px] text-text-mid">
+                                  {p.title}
+                                  {part && ` · ${PORTION_LABEL[part]}`}
+                                </span>
+                                <input
+                                  aria-label={`Price for ${p.title}${part ? ` ${part}` : ""}`}
+                                  inputMode="decimal"
+                                  placeholder="₹"
+                                  value={basePrices[key] ?? ""}
+                                  onChange={(e) =>
+                                    setBasePrices((x) => ({
+                                      ...x,
+                                      [key]: e.target.value.replace(/[^0-9.]/g, ""),
+                                    }))
+                                  }
+                                  className="h-9 w-28 rounded-[6px] border border-hairline bg-surface-2 px-2 text-right text-[13px]"
+                                />
+                              </span>
+                            );
+                          }),
+                        )}
+                        <span className="block text-[12px] text-text-mid">
+                          Leave a material empty to not sell it on this model.
+                        </span>
+                      </span>
+                    )}
+                  </span>
+                </label>
+                <label className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    name="price-mode"
+                    checked={priceMode === "none"}
+                    onChange={() => setPriceMode("none")}
+                    className="mt-1 accent-[var(--accent)]"
+                  />
+                  <span>Not yet — I will price it later</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div className="mt-5 flex flex-wrap items-end gap-5">
+              {priceMode !== "none" && (
+                <label className="block text-[12px] font-bold uppercase tracking-[0.08em] text-text-low">
+                  Stock per skin
+                  <input
+                    value={stock}
+                    onChange={(e) => setStock(e.target.value.replace(/[^0-9]/g, ""))}
+                    inputMode="numeric"
+                    className="mt-2 block h-10 w-24 rounded-[8px] border border-hairline bg-surface-2 px-3 text-[13px] normal-case tracking-normal text-text-hi"
+                  />
+                </label>
+              )}
+              <label className="block text-[12px] font-bold uppercase tracking-[0.08em] text-text-low">
+                Cutting layout (optional)
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setDiagram(e.target.files?.[0] ?? null)}
+                  className="mt-2 block text-[12.5px] normal-case tracking-normal text-text-mid file:mr-3 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:font-bold file:text-text-hi"
+                />
+              </label>
+            </div>
 
             <button
               type="button"
@@ -319,6 +535,39 @@ export function ModelManager({
                             }}
                             className="h-10 min-w-[200px] flex-1 rounded-[6px] border border-accent bg-surface-2 px-3 text-[14px] text-text-hi focus:outline-none"
                           />
+                          <span className="flex basis-full flex-wrap items-center gap-2 text-[12px]">
+                            {isLaptop &&
+                              PORTIONS.map((p) => {
+                                const on = editPortions.includes(p);
+                                return (
+                                  <button
+                                    key={p}
+                                    type="button"
+                                    aria-pressed={on}
+                                    onClick={() =>
+                                      setEditPortions((x) =>
+                                        on ? x.filter((y) => y !== p) : [...x, p],
+                                      )
+                                    }
+                                    className={`h-8 rounded-[6px] border px-2.5 font-bold ${
+                                      on ? "border-accent bg-accent text-black" : "border-hairline text-text-mid"
+                                    }`}
+                                  >
+                                    {on && "✓ "}
+                                    {PORTION_LABEL[p]}
+                                  </button>
+                                );
+                              })}
+                            <label className="flex items-center gap-2 text-text-mid">
+                              Cutting layout
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={(e) => setEditDiagram(e.target.files?.[0] ?? null)}
+                                className="text-[12px] file:mr-2 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-2 file:py-1 file:font-bold file:text-text-hi"
+                              />
+                            </label>
+                          </span>
                           <button
                             type="button"
                             onClick={save}
@@ -341,6 +590,12 @@ export function ModelManager({
                             <span className="flex flex-wrap items-center gap-2 text-[14px] font-bold text-text-hi">
                               {row.name}
                               {!row.active && <Pill tone="warning">Off</Pill>}
+                              {row.portions.length > 0 && (
+                                <span className="text-[11.5px] font-normal text-text-mid">
+                                  {row.portions.map((p) => PORTION_LABEL[p]?.split(" ")[0] ?? p).join(" + ")}
+                                </span>
+                              )}
+                              {row.layoutDiagramUrl && <Pill tone="accent">Layout</Pill>}
                               {row.active && row.onSale === 0 && (
                                 <Pill tone="danger">Nothing to buy</Pill>
                               )}
@@ -370,7 +625,7 @@ export function ModelManager({
                             )}
                             <button
                               type="button"
-                              onClick={() => setEditing(row)}
+                              onClick={() => startEdit(row)}
                               className={`${ACTION} text-accent hover:bg-accent/10`}
                             >
                               Edit

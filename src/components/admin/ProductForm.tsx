@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { saveProduct } from "@/app/admin/actions";
+import {
+  createMaterial,
+  getModelChoices,
+  saveProduct,
+  type ModelChoice,
+} from "@/app/admin/actions";
+import { PORTION_LABEL } from "@/lib/admin/util";
 import { Card } from "./ui";
 import { CatalogMedia } from "@/components/CatalogMedia";
 import { formatPaise } from "@/lib/money";
-import { CATEGORY_LABEL, FINISH_LABEL } from "@/lib/catalog-shared";
 
 /**
  * Add / edit a product.
@@ -29,12 +34,18 @@ import { CATEGORY_LABEL, FINISH_LABEL } from "@/lib/catalog-shared";
  *    stored as a float.
  *  - Deleting anything asks first, in a sentence that names the thing.
  *
- * Nothing saves yet - there is no database. The form is complete so
- * that wiring it is one Server Action, not a redesign.
+ * A row that already exists shows its model as text: the model is
+ * fixed, only price and stock change. A new row picks its model from
+ * the category's list, so saving can never invent a model or a brand.
  */
 
 export type VariantDraft = {
   key: string;
+  /** true for a row loaded from the database */
+  existing: boolean;
+  deviceModelId?: string;
+  /** "" for a one-piece skin; TOP / INSIDE / BOTTOM for a laptop part */
+  portion: string;
   title: string;
   /** rupees as typed, kept as a string so the field can be empty */
   price: string;
@@ -48,8 +59,7 @@ export type ProductDraft = {
   description: string;
   category: string;
   finish: string;
-  status: "draft" | "active";
-  optionLabel: string;
+  status: "draft" | "active" | "archived";
   images: string[];
   variants: VariantDraft[];
 };
@@ -63,9 +73,10 @@ export const EMPTY_DRAFT: ProductDraft = {
   // A product is added to be sold, so it goes on the shop at once.
   // Hiding one is a later decision, made from its edit page.
   status: "active",
-  optionLabel: "Model",
   images: [],
-  variants: [{ key: "v1", title: "", price: "", stock: "", sku: "" }],
+  variants: [
+    { key: "v1", existing: false, portion: "", title: "", price: "", stock: "", sku: "" },
+  ],
 };
 
 function slugify(s: string) {
@@ -76,20 +87,69 @@ function slugify(s: string) {
     .replace(/^-|-$/g, "");
 }
 
+type Option = { slug: string; name: string };
+
 export function ProductForm({
   initial,
   mode,
+  categories,
+  materials: initialMaterials,
 }: {
   initial: ProductDraft;
   mode: "new" | "edit";
+  categories: Option[];
+  materials: Option[];
 }) {
   const [draft, setDraft] = useState<ProductDraft>(initial);
+  const [materials, setMaterials] = useState<Option[]>(initialMaterials);
+  // Tagged with the category they belong to, so switching category
+  // shows nothing stale while the new list loads.
+  const [loaded, setLoaded] = useState<{ category: string; list: ModelChoice[] }>({
+    category: "",
+    list: [],
+  });
+  const models = loaded.category === draft.category ? loaded.list : [];
   const [touched, setTouched] = useState(false);
   const [result, setResult] = useState<
     { ok: boolean; message: string } | null
   >(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+
+  // The models a new row can pick from: the chosen category's own.
+  useEffect(() => {
+    let live = true;
+    const category = draft.category;
+    if (!category) return;
+    getModelChoices(category)
+      .then((list) => live && setLoaded({ category, list }))
+      .catch(() => live && setLoaded({ category, list: [] }));
+    return () => {
+      live = false;
+    };
+  }, [draft.category]);
+
+  function pickModel(key: string, typed: string) {
+    const hit = models.find((m) => m.label.toLowerCase() === typed.trim().toLowerCase());
+    setVariant(key, {
+      title: typed,
+      deviceModelId: hit?.id,
+      portion: hit && hit.portions.length ? hit.portions[0] : "",
+    });
+  }
+
+  function addMaterial() {
+    const name = window.prompt("Name of the new material, e.g. Carbon Fibre");
+    if (!name?.trim()) return;
+    startTransition(async () => {
+      const r = await createMaterial(name);
+      setResult(r);
+      if (r.ok && r.slug) {
+        setMaterials((m) => [...m, { slug: r.slug!, name: name.trim() }]);
+        set("finish", r.slug);
+      }
+    });
+  }
 
   function set<K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -113,6 +173,8 @@ export function ProductForm({
         ...d.variants,
         {
           key: `v${Date.now()}`,
+          existing: false,
+          portion: "",
           title: "",
           price: d.variants.at(-1)?.price ?? "",
           stock: "",
@@ -140,6 +202,8 @@ export function ProductForm({
   if (draft.variants.length === 0) problems.push("at least one model");
   if (draft.variants.some((v) => !v.price.trim()))
     problems.push("a price on every model");
+  if (draft.variants.some((v) => !v.existing && !v.deviceModelId))
+    problems.push("a model picked from the list on every new row");
   // An empty stock saves as 0, and a 0-stock option cannot be bought.
   if (draft.variants.some((v) => !v.stock.trim()))
     problems.push("a stock count on every model");
@@ -159,12 +223,12 @@ export function ProductForm({
           category: draft.category,
           finish: draft.finish,
           status: draft.status,
-          optionLabel: draft.optionLabel,
           variants: draft.variants.map((v) => ({
-            // The key is the Variant id on an existing row, and a
-            // throwaway on a new one. The server matches on the option
-            // name, so either is fine to send.
+            // The key is the Variant id on an existing row and a
+            // throwaway on a new one; a new row carries its model id.
             id: v.key,
+            deviceModelId: v.deviceModelId,
+            portion: v.portion,
             title: v.title,
             price: v.price,
             stock: v.stock,
@@ -303,9 +367,9 @@ export function ProductForm({
                 className="h-11 w-full rounded-[8px] border border-hairline bg-surface-2 px-3 text-[14px] text-text-hi focus:border-accent focus:outline-none"
               >
                 <option value="">Not set</option>
-                {Object.entries(CATEGORY_LABEL).map(([slug, label]) => (
-                  <option key={slug} value={slug}>
-                    {label}
+                {categories.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}
                   </option>
                 ))}
               </select>
@@ -324,15 +388,18 @@ export function ProductForm({
               <select
                 id="finish"
                 value={draft.finish}
-                onChange={(e) => set("finish", e.target.value)}
+                onChange={(e) =>
+                  e.target.value === "__new" ? addMaterial() : set("finish", e.target.value)
+                }
                 className="h-11 w-full rounded-[8px] border border-hairline bg-surface-2 px-3 text-[14px] text-text-hi focus:border-accent focus:outline-none"
               >
                 <option value="">Not set</option>
-                {Object.entries(FINISH_LABEL).map(([slug, label]) => (
-                  <option key={slug} value={slug}>
-                    {label}
+                {materials.map((m) => (
+                  <option key={m.slug} value={m.slug}>
+                    {m.name}
                   </option>
                 ))}
+                <option value="__new">+ Add a new material…</option>
               </select>
             </div>
           </div>
@@ -353,13 +420,59 @@ export function ProductForm({
                   <Label htmlFor={`v-title-${v.key}`} small>
                     Model
                   </Label>
-                  <input
-                    id={`v-title-${v.key}`}
-                    value={v.title}
-                    onChange={(e) => setVariant(v.key, { title: e.target.value })}
-                    placeholder={i === 0 ? "24-70mm GM II" : ""}
-                    className="h-10 w-full rounded-[6px] border border-hairline bg-surface-1 px-3 text-[13px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
-                  />
+                  {v.existing ? (
+                    <p
+                      id={`v-title-${v.key}`}
+                      className="flex h-10 items-center truncate rounded-[6px] px-1 text-[13px] font-bold text-text-hi"
+                    >
+                      {v.title}
+                    </p>
+                  ) : (
+                    <>
+                      <input
+                        id={`v-title-${v.key}`}
+                        list="model-choices"
+                        value={v.title}
+                        onChange={(e) => pickModel(v.key, e.target.value)}
+                        disabled={!draft.category}
+                        placeholder={
+                          draft.category
+                            ? i === 0
+                              ? "Start typing, then pick from the list"
+                              : ""
+                            : "Pick a category first"
+                        }
+                        className={`h-10 w-full rounded-[6px] border bg-surface-1 px-3 text-[13px] text-text-hi placeholder:text-text-low focus:outline-none disabled:opacity-50 ${
+                          v.title && !v.deviceModelId
+                            ? "border-danger"
+                            : "border-hairline focus:border-accent"
+                        }`}
+                      />
+                      {v.title && !v.deviceModelId && (
+                        <p className="mt-1 text-[11.5px] text-danger">
+                          Not in the list. Add it on the Models page first.
+                        </p>
+                      )}
+                      {(() => {
+                        const m = models.find((x) => x.id === v.deviceModelId);
+                        if (!m || m.portions.length === 0) return null;
+                        return (
+                          <select
+                            aria-label="Part"
+                            value={v.portion}
+                            onChange={(e) => setVariant(v.key, { portion: e.target.value })}
+                            className="mt-2 h-9 w-full rounded-[6px] border border-hairline bg-surface-1 px-2 text-[12.5px] text-text-hi"
+                          >
+                            {m.portions.map((p) => (
+                              <option key={p} value={p}>
+                                {PORTION_LABEL[p] ?? p}
+                              </option>
+                            ))}
+                          </select>
+                        );
+                      })()}
+                    </>
+                  )}
                 </div>
 
                 <div>
@@ -412,6 +525,12 @@ export function ProductForm({
             ))}
           </ul>
 
+          <datalist id="model-choices">
+            {models.map((m) => (
+              <option key={m.id} value={m.label} />
+            ))}
+          </datalist>
+
           <button
             type="button"
             onClick={addVariant}
@@ -458,6 +577,15 @@ export function ProductForm({
                   title="Hide from shop"
                   body="Customers cannot see it. Nothing is deleted, and you can show it again any time."
                 />
+                {initial.status === "archived" && (
+                  <Radio
+                    name="status"
+                    checked={draft.status === "archived"}
+                    onChange={() => set("status", "archived")}
+                    title="Archived"
+                    body="Retired. Hidden from the shop and left out of pricing."
+                  />
+                )}
               </div>
             </fieldset>
           </Card>

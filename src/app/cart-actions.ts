@@ -56,7 +56,7 @@ export async function addToCart(input: AddInput): Promise<CartResult> {
         stock: true,
         active: true,
         priceInPaise: true,
-        deviceModel: { select: { name: true } },
+        deviceModel: { select: { name: true, category: { select: { slug: true } } } },
         product: { select: { title: true, status: true } },
       },
     });
@@ -76,10 +76,16 @@ export async function addToCart(input: AddInput): Promise<CartResult> {
     if (input.designId) {
       design = await db.design.findFirst({
         where: { id: input.designId, active: true },
-        select: { id: true, name: true, imageUrl: true, priceInPaise: true },
+        select: { id: true, name: true, imageUrl: true, priceInPaise: true, deviceSlugs: true },
       });
       if (!design)
         return { ok: false, message: "That design is no longer available." };
+      // A design is only cut for the categories it lists (none = all).
+      // The pages already enforce this; a crafted request must not
+      // order a camera-only texture for a phone.
+      const category = variant.deviceModel.category.slug;
+      if (design.deviceSlugs.length > 0 && !design.deviceSlugs.includes(category))
+        return { ok: false, message: `${design.name} is not made for this device.` };
     }
 
     const cartId = await getOrCreateCart();

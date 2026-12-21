@@ -146,9 +146,10 @@ async function main() {
 
       await prisma.variant.upsert({
         where: {
-          productId_deviceModelId: {
+          productId_deviceModelId_portion: {
             productId: product.id,
             deviceModelId: model.id,
+            portion: "",
           },
         },
         update: {

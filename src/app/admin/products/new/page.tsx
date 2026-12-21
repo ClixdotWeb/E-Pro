@@ -1,9 +1,13 @@
 import { PageHeader } from "@/components/admin/ui";
 import { EMPTY_DRAFT, ProductForm } from "@/components/admin/ProductForm";
+import { getCategories, getMaterials } from "@/lib/taxonomy";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Add product" };
 
-export default function NewProductPage() {
+export default async function NewProductPage() {
+  const [categories, materials] = await Promise.all([getCategories(), getMaterials()]);
   return (
     <>
       <PageHeader
@@ -12,7 +16,12 @@ export default function NewProductPage() {
         back={{ label: "Products", href: "/admin/products" }}
       />
 
-      <ProductForm initial={EMPTY_DRAFT} mode="new" />
+      <ProductForm
+        initial={EMPTY_DRAFT}
+        mode="new"
+        categories={categories}
+        materials={materials}
+      />
     </>
   );
 }

@@ -6,6 +6,9 @@ import { useRef, useState, useTransition } from "react";
 import { Empty, Pill } from "./ui";
 import { CATEGORY_LABEL } from "@/lib/catalog-shared";
 import {
+  addDesignMedia,
+  deleteDesignMedia,
+  setDesignMediaRole,
   createDesignCategory,
   deleteDesign,
   deleteDesignCategory,
@@ -14,6 +17,13 @@ import {
   updateDesignCategory,
 } from "@/app/admin/actions";
 import type { DesignCategoryRow, DesignRow } from "@/lib/designs";
+import { uploadFile } from "./upload";
+
+const ROLE_LABEL: Record<string, string> = {
+  MOCKUP: "Mockup (on a device)",
+  CUT_LAYOUT: "Cut layout (workshop only)",
+  LISTING: "Listing photo",
+};
 
 /**
  * Designs: add the artwork, say what it is called and what it goes on.
@@ -66,9 +76,44 @@ export function DesignManager({
   const [editingKind, setEditingKind] = useState<DesignCategoryRow | null>(null);
   const [kindName, setKindName] = useState("");
   const [pending, startTransition] = useTransition();
+  const mediaRef = useRef<HTMLInputElement>(null);
+  const [mediaRole, setMediaRole] = useState("MOCKUP");
+
+  function addMedia() {
+    const file = mediaRef.current?.files?.[0];
+    if (!draft?.id || !file) return;
+    startTransition(async () => {
+      const up = await uploadFile(file);
+      if ("error" in up) {
+        setResult({ ok: false, message: up.error });
+        return;
+      }
+      const r = await addDesignMedia(draft.id, up.url, mediaRole as "MOCKUP");
+      setResult(r);
+      if (mediaRef.current) mediaRef.current.value = "";
+      router.refresh();
+    });
+  }
+
+  function changeMedia(id: string, role: string) {
+    startTransition(async () => {
+      setResult(await setDesignMediaRole(id, role as "MOCKUP"));
+      router.refresh();
+    });
+  }
+
+  function removeMedia(id: string) {
+    if (!window.confirm("Remove this photo?")) return;
+    startTransition(async () => {
+      setResult(await deleteDesignMedia(id));
+      router.refresh();
+    });
+  }
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(
     null,
   );
+
+  const catNames = Object.fromEntries(shopCategories.map((c) => [c.slug, c.name]));
 
   const editing = draft?.id
     ? designs.find((d) => d.id === draft.id) ?? null
@@ -220,6 +265,13 @@ export function DesignManager({
           Add a design
         </button>
 
+        <a
+          href="/admin/designs/bulk"
+          className="inline-flex h-11 items-center rounded-[8px] border border-hairline px-5 text-[14px] font-bold text-text-hi hover:border-accent"
+        >
+          Bulk upload
+        </a>
+
         <span className="text-[13px] text-text-low">
           {designs.length} design{designs.length === 1 ? "" : "s"} in{" "}
           {categories.length} collection{categories.length === 1 ? "" : "s"}
@@ -309,6 +361,7 @@ export function DesignManager({
                           designs
                             .filter((d) => d.categorySlug === c.slug)
                             .map((d) => d.deviceSlugs),
+                        catNames,
                         )}`}
                   </span>
                   <span className="flex shrink-0 items-center gap-3">
@@ -388,7 +441,7 @@ export function DesignManager({
                         <div className="flex gap-2">
                           <dt className="w-[72px] shrink-0 text-text-low">Shows in</dt>
                           <dd className="font-bold text-text-hi">
-                            {showsIn([d.deviceSlugs])}
+                            {showsIn([d.deviceSlugs], catNames)}
                           </dd>
                         </div>
                         {d.priceInPaise > 0 && (
@@ -664,7 +717,7 @@ export function DesignManager({
                 <p className="rounded-[10px] border border-accent/40 bg-accent/10 px-4 py-3 text-[13px] text-text-hi">
                   Customers will find it at{" "}
                   <b>
-                    {showsIn([draft.deviceSlugs])} →{" "}
+                    {showsIn([draft.deviceSlugs], catNames)} →{" "}
                     {categories.find((c) => c.slug === draft.categorySlug)?.name} →{" "}
                     {draft.name.trim() || "this design"}
                   </b>
@@ -725,6 +778,71 @@ export function DesignManager({
                       Other sides, close-ups. Shown beside the main photo.
                     </p>
                   </Field>
+
+                  {editing && (
+                    <Field label="Photos by type">
+                      <ul className="space-y-2">
+                        {editing.media.map((m) => (
+                          <li key={m.id} className="flex items-center gap-3">
+                            <span className="relative h-14 w-12 shrink-0 overflow-hidden rounded-[6px] border border-hairline bg-surface-2">
+                              <Image src={m.url} alt="" fill sizes="48px" className="object-cover" />
+                            </span>
+                            <select
+                              aria-label="Photo type"
+                              value={m.role}
+                              onChange={(e) => changeMedia(m.id, e.target.value)}
+                              className="h-9 flex-1 rounded-[6px] border border-hairline bg-surface-2 px-2 text-[12.5px] text-text-hi"
+                            >
+                              {Object.entries(ROLE_LABEL).map(([v, l]) => (
+                                <option key={v} value={v}>
+                                  {l}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => removeMedia(m.id)}
+                              className="text-[12px] font-bold text-text-low hover:text-danger"
+                            >
+                              Remove
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <input
+                          ref={mediaRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          aria-label="Photo to add"
+                          className="min-w-0 flex-1 text-[12.5px] text-text-mid file:mr-2 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-2 file:py-1.5 file:font-bold file:text-text-hi"
+                        />
+                        <select
+                          aria-label="Type of the new photo"
+                          value={mediaRole}
+                          onChange={(e) => setMediaRole(e.target.value)}
+                          className="h-9 rounded-[6px] border border-hairline bg-surface-2 px-2 text-[12.5px] text-text-hi"
+                        >
+                          {Object.entries(ROLE_LABEL).map(([v, l]) => (
+                            <option key={v} value={v}>
+                              {l}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={addMedia}
+                          disabled={pending}
+                          className="h-9 rounded-[6px] border border-hairline px-3 text-[12.5px] font-bold text-text-hi hover:border-accent"
+                        >
+                          Add photo
+                        </button>
+                      </div>
+                      <p className="mt-2 text-[12px] text-text-low">
+                        Mockups and listing photos show on the shop. Cut layouts stay in the dashboard.
+                      </p>
+                    </Field>
+                  )}
 
                   <Field label="Extra charge for this design">
                     <div className="flex items-center gap-2">
@@ -820,9 +938,9 @@ function Field({
  * "Lens, Camera" for the category pages a set of designs appears on.
  * An empty list on any design means every category.
  */
-function showsIn(lists: string[][]): string {
+function showsIn(lists: string[][], labels: Record<string, string> = {}): string {
   if (lists.length === 0) return "—";
   if (lists.some((l) => l.length === 0)) return "Every category";
   const all = [...new Set(lists.flat())];
-  return all.map((s) => CATEGORY_LABEL[s] ?? s).join(", ");
+  return all.map((s) => labels[s] ?? CATEGORY_LABEL[s] ?? s).join(", ");
 }

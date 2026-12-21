@@ -1,9 +1,10 @@
+import type { Prisma } from "@/generated/prisma/client";
+import { PORTION_LABEL } from "@/lib/admin/util";
+import { getCategoryLabels, getMaterialLabels, getMaterials } from "@/lib/taxonomy";
 import "server-only";
 import { db } from "./db";
 import { getSettings, logoCutoutBrandsFrom } from "./settings";
 import {
-  CATEGORY_LABEL,
-  FINISH_LABEL,
   NOISE_VARIANT,
   UNCATEGORISED,
   brandLabel,
@@ -34,6 +35,18 @@ import {
  * brand page reads that brand, not the shop.
  */
 
+/**
+ * Which categories the shop shows at all. A category with no models
+ * AND no tile photo is a half-made one (a test row such as "dummy
+ * product", or one just added): it stays in the dashboard but keeps
+ * off the homepage and the menu. A category with a photo and no models
+ * yet still shows - its page offers to cut on request.
+ */
+const STOREFRONT_CATEGORY: Prisma.DeviceCategoryWhereInput = {
+  slug: { not: UNCATEGORISED },
+  OR: [{ imageUrl: { not: null } }, { models: { some: {} } }],
+};
+
 /** Shapes a Prisma row into the shape the UI has always used. */
 type Row = {
   id: string;
@@ -49,7 +62,8 @@ type Row = {
     priceInPaise: number;
     stock: number;
     active: boolean;
-    deviceModel: { name: string; category: { slug: string } };
+    portion: string;
+    deviceModel: { id: string; name: string; category: { slug: string } };
   }[];
 };
 
@@ -57,7 +71,11 @@ function toProduct(p: Row): CatalogProduct {
   const variants = p.variants
     .map((v) => ({
       id: v.id,
-      title: v.deviceModel.name,
+      deviceModelId: v.deviceModel.id,
+      portion: v.portion,
+      title: v.portion
+        ? `${v.deviceModel.name} · ${PORTION_LABEL[v.portion] ?? v.portion}`
+        : v.deviceModel.name,
       priceInPaise: v.priceInPaise,
       stock: v.stock,
       available: v.active && v.stock > 0,
@@ -102,8 +120,9 @@ const INCLUDE = {
       priceInPaise: true,
       stock: true,
       active: true,
+      portion: true,
       deviceModel: {
-        select: { name: true, category: { select: { slug: true } } },
+        select: { id: true, name: true, category: { select: { slug: true } } },
       },
     },
   },
@@ -184,6 +203,8 @@ export async function getRelatedProducts(
  * the finder and search work off this instead.
  */
 export async function getOffers(): Promise<Offer[]> {
+  const FINISH = await getMaterialLabels();
+  const CATS = await getCategoryLabels();
   const products = await getLiveProducts();
 
   return products.flatMap((p) =>
@@ -194,8 +215,9 @@ export async function getOffers(): Promise<Offer[]> {
         productSlug: p.slug,
         productTitle: p.title,
         category: p.category,
-        categoryLabel: categoryLabel(p.category),
+        categoryLabel: p.category ? (CATS[p.category] ?? p.category) : "Uncategorised",
         finish: p.finish,
+        finishLabel: p.finish ? FINISH[p.finish] : undefined,
         variantTitle: v.title,
         priceInPaise: v.priceInPaise,
         available: v.available,
@@ -204,7 +226,7 @@ export async function getOffers(): Promise<Offer[]> {
           p.title,
           v.title,
           categoryLabel(p.category),
-          p.finish ? FINISH_LABEL[p.finish] : "",
+          p.finish ? FINISH[p.finish] : "",
           v.sku,
         ]
           .join(" ")
@@ -222,6 +244,7 @@ export async function getOffers(): Promise<Offer[]> {
  * /request-model rather than an empty grid.
  */
 export async function getNavCategories(): Promise<NavCategory[]> {
+  const FINISH = await getMaterialLabels();
   // The header runs this on every page in the shop, so it is a single
   // grouped count rather than the whole catalogue shaped in memory.
   // The in-memory version was fine at 205 variants; at 3374 it was
@@ -243,7 +266,7 @@ export async function getNavCategories(): Promise<NavCategory[]> {
 
   for (const r of rows) {
     counts.set(r.category, (counts.get(r.category) ?? 0) + Number(r.n));
-    if (r.finish && FINISH_LABEL[r.finish]) {
+    if (r.finish && FINISH[r.finish]) {
       (finishes.get(r.category) ?? finishes.set(r.category, new Set()).get(r.category)!).add(
         r.finish,
       );
@@ -255,7 +278,7 @@ export async function getNavCategories(): Promise<NavCategory[]> {
   // every slug the importer knows about. That map listed ten, six of
   // which have nothing behind them.
   const categories = await db.deviceCategory.findMany({
-    where: { active: true, slug: { not: UNCATEGORISED } },
+    where: { active: true, ...STOREFRONT_CATEGORY },
     orderBy: [{ position: "asc" }, { name: "asc" }],
     select: { slug: true, name: true },
   });
@@ -272,12 +295,14 @@ export async function getNavCategories(): Promise<NavCategory[]> {
 export async function getNavFinishes(): Promise<
   { slug: string; name: string; count: number }[]
 > {
+  const FINISH = await getMaterialLabels();
+  const MATERIAL_ORDER = (await getMaterials()).map((m) => m.slug);
   const products = await getLiveProducts();
 
-  return Object.keys(FINISH_LABEL)
+  return MATERIAL_ORDER
     .map((slug) => ({
       slug,
-      name: FINISH_LABEL[slug],
+      name: FINISH[slug],
       count: products.filter((p) => p.finish === slug).length,
     }))
     .filter((f) => f.count > 0);
@@ -392,6 +417,7 @@ export async function getModelsForBrand(
   category: string,
   brandSlug: string,
 ): Promise<{ brand: string; models: ModelSummary[] } | null> {
+  const FINISH = await getMaterialLabels();
   const models = await db.deviceModel.findMany({
     where: { category: { slug: category }, active: true },
     select: {
@@ -429,7 +455,7 @@ export async function getModelsForBrand(
         // waiting on a price is still a skin that fits.
         skins: m.variants.map(
           (v) =>
-            (v.product.finish && FINISH_LABEL[v.product.finish]) ||
+            (v.product.finish && FINISH[v.product.finish]) ||
             v.product.title,
         ),
       };
@@ -468,6 +494,8 @@ export async function getModelPage(
   brandSlug: string,
   modelSlug: string,
 ): Promise<ModelPage | null> {
+  const FINISH = await getMaterialLabels();
+  const CATS = await getCategoryLabels();
   // Two queries on purpose. The slugs are derived, so finding the row
   // means reading the category's names - 1045 of them for phones - but
   // that is two short columns. Pulling their variants in the same
@@ -506,7 +534,7 @@ export async function getModelPage(
       return {
         variantId: v.id,
         finish,
-        label: (finish && FINISH_LABEL[finish]) || v.product.title,
+        label: (finish && FINISH[finish]) || v.product.title,
         priceInPaise: v.priceInPaise,
         stock: v.stock,
         available: v.active && v.stock > 0 && !pending,
@@ -523,7 +551,7 @@ export async function getModelPage(
 
   return {
     category,
-    categoryLabel: CATEGORY_LABEL[category] ?? category,
+    categoryLabel: CATS[category] ?? category,
     brand: brandLabel(model.brand),
     brandSlug,
     name: model.name,
@@ -570,7 +598,9 @@ export type CategoryPriceGroups = {
 };
 
 export async function getPriceGroups(): Promise<CategoryPriceGroups[]> {
-  const order = Object.keys(FINISH_LABEL);
+  const FINISH = await getMaterialLabels();
+  const MATERIAL_ORDER = (await getMaterials()).map((m) => m.slug);
+  const order = MATERIAL_ORDER;
   const rank = (f: string | null) => {
     const i = f ? order.indexOf(f) : -1;
     return i === -1 ? order.length : i;
@@ -607,7 +637,7 @@ export async function getPriceGroups(): Promise<CategoryPriceGroups[]> {
       for (const v of m.variants)
         finishes.set(v.product.id, {
           productId: v.product.id,
-          label: (v.product.finish && FINISH_LABEL[v.product.finish]) || v.product.title,
+          label: (v.product.finish && FINISH[v.product.finish]) || v.product.title,
           status: v.product.status,
           rank: rank(v.product.finish),
         });
@@ -677,6 +707,9 @@ export type AdminModelRow = {
   onSale: number;
   /** times it has been ordered; deleting is refused above zero */
   sold: number;
+  /** laptops: TOP / INSIDE / BOTTOM */
+  portions: string[];
+  layoutDiagramUrl: string | null;
 };
 
 export async function getModelsForAdmin(
@@ -691,6 +724,8 @@ export async function getModelsForAdmin(
       brand: true,
       name: true,
       active: true,
+      portions: true,
+      layoutDiagramUrl: true,
       variants: {
         select: {
           active: true,
@@ -718,6 +753,8 @@ export async function getModelsForAdmin(
         v.product.status === "ACTIVE",
     ).length,
     sold: m.variants.reduce((n, v) => n + v._count.orderItems, 0),
+    portions: m.portions,
+    layoutDiagramUrl: m.layoutDiagramUrl,
   }));
 }
 
@@ -764,7 +801,7 @@ export type CategoryTile = {
 
 export async function getCategoryTiles(): Promise<CategoryTile[]> {
   const rows = await db.deviceCategory.findMany({
-    where: { active: true, slug: { not: UNCATEGORISED } },
+    where: { active: true, ...STOREFRONT_CATEGORY },
     orderBy: [{ position: "asc" }, { name: "asc" }],
     select: { slug: true, name: true, imageUrl: true, tagline: true },
   });

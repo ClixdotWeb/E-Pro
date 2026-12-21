@@ -52,6 +52,9 @@ export const UNCATEGORISED = "uncategorised";
 
 export type CatalogVariant = {
   id: string;
+  deviceModelId: string;
+  /** "" for a one-piece skin, TOP / INSIDE / BOTTOM for a laptop part */
+  portion: string;
   /** what the customer picks: a model, a brand, sometimes a tier */
   title: string;
   priceInPaise: number;
@@ -87,6 +90,8 @@ export type Offer = {
   category: string | null;
   categoryLabel: string;
   finish: string | null;
+  /** the material's name, from the database */
+  finishLabel?: string;
   variantTitle: string;
   priceInPaise: number;
   available: boolean;
@@ -253,10 +258,28 @@ export const BRAND_LABEL: Record<string, string> = {
   iqoo: "iQOO",
   dji: "DJI",
   oneplus: "OnePlus",
+  oppo: "OPPO",
+  realme: "Realme",
+  vivo: "Vivo",
+  "vivo-iqoo": "Vivo & iQOO",
+  "vivo-and-iqoo": "Vivo & iQOO",
+  xiaomi: "Xiaomi",
+  samsung: "Samsung",
+  nokia: "Nokia",
+  apple: "Apple",
+  "camera-charger": "Camera Chargers",
 };
 
+/**
+ * How a brand is printed. Only the display changes - slugs and the
+ * stored value stay as the price lists typed them, so nothing breaks.
+ * Known spellings come from the map; an all-lowercase brand that is
+ * not in it ("nothing") gets a capital.
+ */
 export function brandLabel(brand: string): string {
-  return BRAND_LABEL[urlSlug(brand)] ?? brand;
+  const known = BRAND_LABEL[urlSlug(brand)];
+  if (known) return known;
+  return brand === brand.toLowerCase() ? brand.charAt(0).toUpperCase() + brand.slice(1) : brand;
 }
 
 /**
