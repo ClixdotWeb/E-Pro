@@ -1076,13 +1076,21 @@ export async function deleteDeviceModel(id: string): Promise<ActionResult> {
  */
 export async function updateDesignCategory(
   slug: string,
-  input: { name: string },
+  input: { name: string; deviceSlugs?: string[] },
   form?: FormData,
 ): Promise<ActionResult> {
   await assertCanWrite();
 
   const name = input.name.trim();
   if (!name) return { ok: false, message: "A collection needs a name." };
+
+  let deviceSlugs: string[] | undefined;
+  if (input.deviceSlugs) {
+    const known = new Set(
+      (await db.deviceCategory.findMany({ select: { slug: true } })).map((c) => c.slug),
+    );
+    deviceSlugs = [...new Set(input.deviceSlugs)].filter((s) => known.has(s));
+  }
 
   try {
     const existing = await db.designCategory.findUnique({ where: { slug } });
@@ -1098,7 +1106,11 @@ export async function updateDesignCategory(
 
     await db.designCategory.update({
       where: { slug },
-      data: { name, ...(imageUrl ? { imageUrl } : {}) },
+      data: {
+        name,
+        ...(imageUrl ? { imageUrl } : {}),
+        ...(deviceSlugs ? { deviceSlugs } : {}),
+      },
     });
 
     revalidateCatalog();
@@ -1510,17 +1522,20 @@ export async function addDesignMedia(
   designId: string,
   url: string,
   role: MediaRoleName,
+  deviceSlug: string | null = null,
 ): Promise<ActionResult> {
   await assertCanWrite();
   if (!isOwnUpload(url)) return { ok: false, message: "That photo is not one of this shop's uploads." };
   if (!MEDIA_ROLES.includes(role)) return { ok: false, message: "Unknown photo type." };
+  if (deviceSlug && !(await db.deviceCategory.findUnique({ where: { slug: deviceSlug } })))
+    return { ok: false, message: "Unknown category." };
   const last = await db.mediaAsset.findFirst({
     where: { designId, role },
     orderBy: { position: "desc" },
     select: { position: true },
   });
   await db.mediaAsset.create({
-    data: { designId, url, role, position: (last?.position ?? -1) + 1 },
+    data: { designId, url, role, deviceSlug, position: (last?.position ?? -1) + 1 },
   });
   revalidateCatalog();
   safeRevalidate("/admin/designs");
@@ -1531,6 +1546,20 @@ export async function setDesignMediaRole(id: string, role: MediaRoleName): Promi
   await assertCanWrite();
   if (!MEDIA_ROLES.includes(role)) return { ok: false, message: "Unknown photo type." };
   await db.mediaAsset.update({ where: { id }, data: { role } });
+  revalidateCatalog();
+  safeRevalidate("/admin/designs");
+  return { ok: true, message: "Saved." };
+}
+
+/** Which device category a design photo shows; null = any device. */
+export async function setDesignMediaDevice(
+  id: string,
+  deviceSlug: string | null,
+): Promise<ActionResult> {
+  await assertCanWrite();
+  if (deviceSlug && !(await db.deviceCategory.findUnique({ where: { slug: deviceSlug } })))
+    return { ok: false, message: "Unknown category." };
+  await db.mediaAsset.update({ where: { id }, data: { deviceSlug } });
   revalidateCatalog();
   safeRevalidate("/admin/designs");
   return { ok: true, message: "Saved." };

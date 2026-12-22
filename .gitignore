@@ -56,3 +56,7 @@ next-env.d.ts
 
 # Excel lock files, created while a sheet is open in Office.
 ~$*
+
+# Client photo folders and price sheets (uploaded through the dashboard, not deployed)
+/products/
+/data/

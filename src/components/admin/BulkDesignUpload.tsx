@@ -8,6 +8,7 @@ import {
   validateBulkDesigns,
 } from "@/app/admin/actions";
 import { uploadFile } from "./upload";
+import { deviceFromFilename } from "@/lib/device-words";
 
 /**
  * Bulk design upload.
@@ -35,14 +36,37 @@ type Group = {
   collection: string;
   categories: string[];
   main: File | null;
-  extras: { file: File; role: string }[];
+  extras: { file: File; role: string; device?: string | null }[];
   problems: string[];
   checked: boolean;
   status: "waiting" | "done" | "failed";
   message?: string;
 };
 
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 40 * 1024 * 1024;
+/** Bigger photos are shrunk in the browser before upload. */
+const SHRINK_OVER = 2.5 * 1024 * 1024;
+const SHRINK_TO_PX = 2400;
+
+async function shrink(file: File): Promise<File> {
+  if (file.size <= SHRINK_OVER) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, SHRINK_TO_PX / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.88));
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
 const OK_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ROLE_SUFFIX = /[\s_-]+(mockup|layout|cut[\s_-]?layout|cut|listing)$/i;
 
@@ -93,9 +117,11 @@ export function BulkDesignUpload({
   const findCollection = useMemo(() => {
     const bySlug = new Map(collections.map((c) => [c.slug, c.slug]));
     const byName = new Map(collections.map((c) => [c.name.toLowerCase(), c.slug]));
+    const one = (k: string) => bySlug.get(k) ?? byName.get(k) ?? bySlug.get(k.replace(/\s+/g, "-"));
     return (v: string) => {
       const k = v.trim().toLowerCase();
-      return bySlug.get(k) ?? byName.get(k) ?? "";
+      // "Solid Patterns" folder -> "Solid Pattern" collection, and back.
+      return one(k) ?? one(k.replace(/s$/, "")) ?? one(`${k}s`) ?? "";
     };
   }, [collections]);
 
@@ -111,8 +137,56 @@ export function BulkDesignUpload({
   /** Files -> one row per design, with the client-side checks. */
   function build(list: File[], mapping = csv, coll = defaultCollection, cats = defaultCats) {
     const map = new Map<string, Group>();
+    const seen = new Set<string>();
     for (const file of list) {
       const base = file.name.replace(/\.[^.]+$/, "");
+
+      // Folder layout: <skin type>/<design>/<photos named by device>,
+      // e.g. Solid Patterns/Black Sparkle/Black Sparkle Laptop Top.jpg
+      const parts = (file.webkitRelativePath || "").split("/");
+      const typeDir = parts.length >= 3 ? parts[parts.length - 3] : "";
+      const designDir = parts.length >= 3 ? parts[parts.length - 2] : "";
+      const folderCollection = typeDir ? findCollection(typeDir) : "";
+      if (folderCollection && designDir) {
+        const key = `${folderCollection}/${designDir.trim().toLowerCase()}`;
+        // "Laptop Bottom (1).jpg" next to "Laptop Bottom.jpg" is a copy.
+        const norm = `${key}/${base.replace(/\s*\(\d+\)$/, "").replace(/\s+/g, " ").trim().toLowerCase()}`;
+        if (seen.has(norm)) continue;
+        seen.add(norm);
+
+        let g = map.get(key);
+        if (!g) {
+          g = {
+            key,
+            name: designDir.replace(/\s+/g, " ").trim(),
+            collection: folderCollection,
+            categories: [],
+            main: null,
+            extras: [],
+            problems: [],
+            checked: false,
+            status: "waiting",
+          };
+          map.set(key, g);
+        }
+        const device = deviceFromFilename(file.name);
+        if (device) {
+          g.extras.push({ file, role: "MOCKUP", device });
+          if (!g.categories.includes(device)) g.categories.push(device);
+        } else {
+          // The swatch: the photo named after the design wins.
+          const named = base.toLowerCase().startsWith(g.name.toLowerCase());
+          const mainNamed = g.main
+            ? g.main.name.toLowerCase().startsWith(g.name.toLowerCase())
+            : false;
+          if (!g.main || (named && !mainNamed)) {
+            if (g.main) g.extras.push({ file: g.main, role: "LISTING" });
+            g.main = file;
+          } else g.extras.push({ file, role: "LISTING" });
+        }
+        continue;
+      }
+
       const suffix = base.match(ROLE_SUFFIX);
       const designBase = suffix ? base.slice(0, suffix.index).trim() : base;
       const key = designBase.toLowerCase();
@@ -142,11 +216,15 @@ export function BulkDesignUpload({
     }
 
     const out = [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+    // Top / front photos before inside / bottom / back.
+    const rank = (n: string) =>
+      /\b(top|front)\b/i.test(n) ? 0 : /\binside\b/i.test(n) ? 2 : /\b(bottom|back)\b/i.test(n) ? 3 : 1;
+    for (const g of out) g.extras.sort((a, b) => rank(a.file.name) - rank(b.file.name));
     for (const g of out) {
       if (!g.main) g.problems.push("no main photo (only mockup/layout files)");
       for (const f of [g.main, ...g.extras.map((e) => e.file)].filter(Boolean) as File[]) {
         if (!OK_TYPES.includes(f.type)) g.problems.push(`${f.name}: only JPG, PNG or WebP`);
-        if (f.size > MAX_BYTES) g.problems.push(`${f.name}: over 8 MB`);
+        if (f.size > MAX_BYTES) g.problems.push(`${f.name}: over 40 MB`);
       }
     }
     setGroups(out);
@@ -211,20 +289,24 @@ export function BulkDesignUpload({
       let done = 0;
       for (const g of ready) {
         setProgress(`Uploading ${done + 1} of ${ready.length}: ${g.name}`);
-        const main = await uploadFile(g.main!);
+        const main = await uploadFile(await shrink(g.main!));
         if ("error" in main) {
           edit(g.key, { status: "failed", message: main.error });
           continue;
         }
-        const media: { url: string; role: "MOCKUP" | "CUT_LAYOUT" | "LISTING" }[] = [];
+        const media: {
+          url: string;
+          role: "MOCKUP" | "CUT_LAYOUT" | "LISTING";
+          deviceSlug?: string | null;
+        }[] = [];
         let failed = "";
         for (const e of g.extras) {
-          const up = await uploadFile(e.file);
+          const up = await uploadFile(await shrink(e.file));
           if ("error" in up) {
             failed = up.error;
             break;
           }
-          media.push({ url: up.url, role: e.role as "MOCKUP" });
+          media.push({ url: up.url, role: e.role as "MOCKUP", deviceSlug: e.device ?? null });
         }
         if (failed) {
           edit(g.key, { status: "failed", message: failed });
@@ -263,8 +345,11 @@ export function BulkDesignUpload({
           <Step n={1} /> Pick the photos
         </h2>
         <p className="mt-1 text-[12.5px] text-text-mid">
-          One photo per design, named after it. Add <b>- mockup</b>, <b>- layout</b> or{" "}
-          <b>- listing</b> to a file name to attach it to the design of that name.
+          Easiest: pick a folder laid out as <b>skin type → design → photos</b> (e.g.{" "}
+          <i>Solid Patterns / Black Sparkle / Black Sparkle Laptop Top.jpg</i>). Photos with a
+          device in the name (Camera, Laptop, Drone…) show to customers of that device; the one
+          named after the design is the main photo. Loose photos: one per design, add{" "}
+          <b>- mockup</b>, <b>- layout</b> or <b>- listing</b> to attach extras.
         </p>
         <div className="mt-4 flex flex-wrap gap-4">
           <label className="text-[12.5px] font-bold text-text-hi">
@@ -445,7 +530,13 @@ export function BulkDesignUpload({
                     </td>
                     <td className="py-2 pr-3 text-text-mid">
                       {g.extras.length
-                        ? g.extras.map((e) => e.role.replace("_", " ").toLowerCase()).join(", ")
+                        ? g.extras
+                            .map((e) =>
+                              e.device
+                                ? categories.find((c) => c.slug === e.device)?.name ?? e.device
+                                : e.role.replace("_", " ").toLowerCase(),
+                            )
+                            .join(", ")
                         : "—"}
                     </td>
                     <td className="py-2">

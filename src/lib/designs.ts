@@ -20,6 +20,8 @@ export type DesignCategoryRow = {
   designs: number;
   /** the tile on "Our Collections" */
   imageUrl: string | null;
+  /** device categories it is offered on; empty = wherever it has designs */
+  deviceSlugs: string[];
 };
 
 export type DesignRow = {
@@ -31,7 +33,7 @@ export type DesignRow = {
   imageUrl: string | null;
   gallery: string[];
   /** typed photos: MOCKUP, CUT_LAYOUT, LISTING */
-  media: { id: string; url: string; role: string }[];
+  media: { id: string; url: string; role: string; deviceSlug: string | null }[];
   deviceSlugs: string[];
   priceInPaise: number;
   active: boolean;
@@ -60,6 +62,7 @@ export async function getDesignCategories(): Promise<DesignCategoryRow[]> {
     position: c.position,
     designs: c._count.designs,
     imageUrl: c.imageUrl,
+    deviceSlugs: c.deviceSlugs,
   }));
 }
 
@@ -75,7 +78,7 @@ function toRow(d: {
   active: boolean;
   position: number;
   category: { name: string };
-  media?: { id: string; url: string; role: string }[];
+  media?: { id: string; url: string; role: string; deviceSlug: string | null }[];
 }): DesignRow {
   return {
     id: d.id,
@@ -101,7 +104,7 @@ export async function getAllDesigns(): Promise<DesignRow[]> {
       category: { select: { name: true } },
       media: {
         orderBy: [{ role: "asc" }, { position: "asc" }],
-        select: { id: true, url: true, role: true },
+        select: { id: true, url: true, role: true, deviceSlug: true },
       },
     },
   });
@@ -162,6 +165,8 @@ export type DesignPage = {
   categorySlug: string;
   imageUrl: string | null;
   gallery: string[];
+  /** photos made for one device category, e.g. the skin on a camera */
+  devicePhotos: Record<string, string[]>;
   priceInPaise: number;
   /** device categories this artwork is cut for */
   devices: string[];
@@ -173,10 +178,19 @@ export async function getDesignPage(slug: string): Promise<DesignPage | null> {
     where: { slug, active: true },
     include: {
       category: { select: { name: true } },
-      media: { orderBy: [{ role: "asc" }, { position: "asc" }], select: { url: true, role: true } },
+      media: {
+        orderBy: [{ role: "asc" }, { position: "asc" }],
+        select: { url: true, role: true, deviceSlug: true },
+      },
     },
   });
   if (!design) return null;
+
+  const shown = design.media.filter((m) => m.role !== "CUT_LAYOUT");
+  const devicePhotos: Record<string, string[]> = {};
+  for (const m of shown) {
+    if (m.deviceSlug) (devicePhotos[m.deviceSlug] ??= []).push(m.url);
+  }
 
   // No device list means every device, which is the default someone
   // gets by adding a design and not thinking about it.
@@ -220,8 +234,9 @@ export async function getDesignPage(slug: string): Promise<DesignPage | null> {
     // for the workshop and stays out of the gallery.
     gallery: [
       ...design.gallery,
-      ...design.media.filter((m) => m.role !== "CUT_LAYOUT").map((m) => m.url),
+      ...shown.filter((m) => !m.deviceSlug).map((m) => m.url),
     ],
+    devicePhotos,
     priceInPaise: design.priceInPaise,
     devices: design.deviceSlugs,
     // Apple first, not Poco. See compareBrands.
@@ -339,6 +354,13 @@ export async function getCollectionsForDevice(
   ]);
 
   return categories
+    // A collection with its own device list shows exactly there - the
+    // client's sheet decides that Laptop has no Texture, say - even
+    // before a design is in it. One without a list shows wherever it
+    // has designs, as before.
+    .filter((c) =>
+      c.deviceSlugs.length ? c.deviceSlugs.includes(device) : true,
+    )
     .map((c) => {
       const mine = designs.filter((d) => d.categorySlug === c.slug);
       return {
@@ -357,15 +379,12 @@ export async function getCollectionsForDevice(
           mine.find((d) => d.imageUrl)?.imageUrl ??
           c.imageUrl ??
           null,
+        listed: c.deviceSlugs.length > 0,
       };
     })
-    // An empty collection is a tile that says "Coming soon" and a
-    // page with nothing on it. The live store does ship those, but
-    // it is their shelf standing empty, not something to copy: a
-    // customer who clicks one learns only that we have nothing.
-    // The row stays in the dashboard, so the first design added to
-    // it brings the collection back by itself.
-    .filter((c) => c.count > 0);
+    // An unlisted empty collection stays hidden. A listed one shows as
+    // "Coming soon" (not a link) until its first design arrives.
+    .filter((c) => c.count > 0 || c.listed);
 }
 
 export type DesignCollectionPage = {
@@ -412,6 +431,24 @@ export async function getCollection(
   if (rows.length === 0) return null;
 
   const designs = rows.map(toRow);
+
+  // Arrived from Camera: show each design on a camera, when there is
+  // a photo of that, rather than the flat swatch.
+  if (device) {
+    const onDevice = await db.mediaAsset.findMany({
+      where: {
+        designId: { in: designs.map((d) => d.id) },
+        deviceSlug: device,
+        role: { not: "CUT_LAYOUT" },
+      },
+      orderBy: [{ role: "asc" }, { position: "asc" }],
+      select: { designId: true, url: true },
+    });
+    for (const d of designs) {
+      const hit = onDevice.find((m) => m.designId === d.id);
+      if (hit) d.imageUrl = hit.url;
+    }
+  }
 
   // The cheapest thing we cut for this device, so the cards can quote
   // a figure instead of "price by device". One query for the lot:

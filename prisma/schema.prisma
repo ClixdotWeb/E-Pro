@@ -458,6 +458,8 @@ model DesignCategory {
   position Int     @default(0)
   /** The tile on "Our Collections". Falls back to the first design. */
   imageUrl String?
+  /** Device categories this collection is offered on (empty = wherever it has designs). */
+  deviceSlugs String[] @default([])
 
   designs Design[]
 }
@@ -563,6 +565,8 @@ model MediaAsset {
   position      Int       @default(0)
   designId      String?
   deviceModelId String?
+  /** Device category this photo shows (camera, laptop...); null = any device. */
+  deviceSlug    String?
   createdAt     DateTime  @default(now())
 
   design      Design?      @relation(fields: [designId], references: [id], onDelete: Cascade)
@@ -570,4 +574,5 @@ model MediaAsset {
 
   @@index([designId, role, position])
   @@index([deviceModelId, role])
+  @@index([designId, deviceSlug])
 }

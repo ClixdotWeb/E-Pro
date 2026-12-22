@@ -66,7 +66,7 @@ export async function checkBulkDesigns(rows: BulkDesignRow[]): Promise<BulkCheck
 
 export type BulkDesignWrite = BulkDesignRow & {
   imageUrl: string;
-  media: { url: string; role: MediaRoleName }[];
+  media: { url: string; role: MediaRoleName; deviceSlug?: string | null }[];
 };
 
 export async function createBulkDesign(
@@ -76,6 +76,11 @@ export async function createBulkDesign(
   if (check.problems.length) return { ok: false, message: check.problems.join("; ") };
   if (!isOwnUpload(row.imageUrl) || row.media.some((m) => !isOwnUpload(m.url)))
     return { ok: false, message: "a photo did not come from this shop's uploads" };
+  const known = new Set(
+    (await db.deviceCategory.findMany({ select: { slug: true } })).map((c) => c.slug),
+  );
+  if (row.media.some((m) => m.deviceSlug && !known.has(m.deviceSlug)))
+    return { ok: false, message: "a photo names an unknown category" };
 
   const last = await db.design.findFirst({
     where: { categorySlug: row.collection },
@@ -92,7 +97,12 @@ export async function createBulkDesign(
       active: true,
       position: (last?.position ?? -1) + 1,
       media: {
-        create: row.media.map((m, i) => ({ url: m.url, role: m.role, position: i })),
+        create: row.media.map((m, i) => ({
+          url: m.url,
+          role: m.role,
+          deviceSlug: m.deviceSlug ?? null,
+          position: i,
+        })),
       },
     },
   });

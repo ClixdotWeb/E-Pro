@@ -12,6 +12,7 @@ import {
   createDesignCategory,
   deleteDesign,
   deleteDesignCategory,
+  setDesignMediaDevice,
   saveDesign,
   setDesignActive,
   updateDesignCategory,
@@ -75,9 +76,11 @@ export function DesignManager({
   const coverRef = useRef<HTMLInputElement>(null);
   const [editingKind, setEditingKind] = useState<DesignCategoryRow | null>(null);
   const [kindName, setKindName] = useState("");
+  const [kindDevices, setKindDevices] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
   const mediaRef = useRef<HTMLInputElement>(null);
   const [mediaRole, setMediaRole] = useState("MOCKUP");
+  const [mediaDevice, setMediaDevice] = useState("");
 
   function addMedia() {
     const file = mediaRef.current?.files?.[0];
@@ -88,7 +91,12 @@ export function DesignManager({
         setResult({ ok: false, message: up.error });
         return;
       }
-      const r = await addDesignMedia(draft.id, up.url, mediaRole as "MOCKUP");
+      const r = await addDesignMedia(
+        draft.id,
+        up.url,
+        mediaRole as "MOCKUP",
+        mediaDevice || null,
+      );
       setResult(r);
       if (mediaRef.current) mediaRef.current.value = "";
       router.refresh();
@@ -98,6 +106,13 @@ export function DesignManager({
   function changeMedia(id: string, role: string) {
     startTransition(async () => {
       setResult(await setDesignMediaRole(id, role as "MOCKUP"));
+      router.refresh();
+    });
+  }
+
+  function changeMediaDevice(id: string, device: string) {
+    startTransition(async () => {
+      setResult(await setDesignMediaDevice(id, device || null));
       router.refresh();
     });
   }
@@ -202,6 +217,7 @@ export function DesignManager({
     setResult(null);
     setEditingKind(c);
     setKindName(c.name);
+    setKindDevices(c.deviceSlugs);
     if (coverRef.current) coverRef.current.value = "";
   }
 
@@ -214,7 +230,7 @@ export function DesignManager({
     startTransition(async () => {
       const r = await updateDesignCategory(
         editingKind.slug,
-        { name: kindName },
+        { name: kindName, deviceSlugs: kindDevices },
         form,
       );
       setResult(r);
@@ -511,8 +527,7 @@ export function DesignManager({
               {editingKind.name}
             </h2>
             <p className="mt-1 text-[12.5px] text-text-mid">
-              This collection shows on every category page, with or without
-              designs in it, so its tile is its own picture.
+              Pick the categories where customers see this collection.
             </p>
 
             <div className="mt-5 space-y-5">
@@ -544,6 +559,44 @@ export function DesignManager({
                     </p>
                   </div>
                 </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.08em] text-text-low">
+                  Shows in
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {shopCategories.map((c) => {
+                    const on = kindDevices.includes(c.slug);
+                    return (
+                      <button
+                        key={c.slug}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() =>
+                          setKindDevices(
+                            on
+                              ? kindDevices.filter((x) => x !== c.slug)
+                              : [...kindDevices, c.slug],
+                          )
+                        }
+                        className={`h-9 rounded-[8px] border px-3 text-[12.5px] font-bold transition-colors ${
+                          on
+                            ? "border-accent bg-accent text-black"
+                            : "border-hairline text-text-mid hover:border-hairline-strong hover:text-text-hi"
+                        }`}
+                      >
+                        {on && "✓ "}
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-[12px] text-text-low">
+                  {kindDevices.length
+                    ? "Shows in the ticked categories, as \"Coming soon\" until a design is added."
+                    : "Nothing ticked: shows wherever it has designs."}
+                </p>
               </div>
 
               <div>
@@ -669,6 +722,19 @@ export function DesignManager({
                     );
                   })}
                 </div>
+                {(() => {
+                  const kind = categories.find((c) => c.slug === draft.categorySlug);
+                  const off = kind?.deviceSlugs.length
+                    ? draft.deviceSlugs.filter((s) => !kind.deviceSlugs.includes(s))
+                    : [];
+                  return off.length > 0 ? (
+                    <p className="mt-2 text-[12.5px] font-bold text-danger">
+                      {kind!.name} is not shown for{" "}
+                      {off.map((s) => catNames[s] ?? s).join(", ")}, so it will not
+                      appear there. Pick another collection or change the categories.
+                    </p>
+                  ) : null;
+                })()}
               </Field>
 
               <Field step={3} label="Photo of the skin">
@@ -799,6 +865,19 @@ export function DesignManager({
                                 </option>
                               ))}
                             </select>
+                            <select
+                              aria-label="Shown for"
+                              value={m.deviceSlug ?? ""}
+                              onChange={(e) => changeMediaDevice(m.id, e.target.value)}
+                              className="h-9 flex-1 rounded-[6px] border border-hairline bg-surface-2 px-2 text-[12.5px] text-text-hi"
+                            >
+                              <option value="">All categories</option>
+                              {shopCategories.map((c) => (
+                                <option key={c.slug} value={c.slug}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
                             <button
                               type="button"
                               onClick={() => removeMedia(m.id)}
@@ -829,6 +908,19 @@ export function DesignManager({
                             </option>
                           ))}
                         </select>
+                        <select
+                          aria-label="Category the new photo shows"
+                          value={mediaDevice}
+                          onChange={(e) => setMediaDevice(e.target.value)}
+                          className="h-9 rounded-[6px] border border-hairline bg-surface-2 px-2 text-[12.5px] text-text-hi"
+                        >
+                          <option value="">All categories</option>
+                          {shopCategories.map((c) => (
+                            <option key={c.slug} value={c.slug}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
                         <button
                           type="button"
                           onClick={addMedia}
@@ -839,7 +931,7 @@ export function DesignManager({
                         </button>
                       </div>
                       <p className="mt-2 text-[12px] text-text-low">
-                        Mockups and listing photos show on the shop. Cut layouts stay in the dashboard.
+                        Mockups and listing photos show on the shop; a photo set to one category (e.g. Camera) shows first to customers who came from that category. Cut layouts stay in the dashboard.
                       </p>
                     </Field>
                   )}

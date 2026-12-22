@@ -71,10 +71,7 @@ export function DesignConfigurator({
   const [variantId, setVariantId] = useState<string | null>(null);
   const [logoCutout, setLogoCutout] = useState(true);
   const [quantity, setQuantity] = useState(1);
-  const photos = [design.imageUrl, ...design.gallery].filter(
-    (u): u is string => Boolean(u),
-  );
-  const [photo, setPhoto] = useState(0);
+  const [photoState, setPhoto] = useState(0);
 
   const [loadingDevice, startLoad] = useTransition();
   const [adding, startAdd] = useTransition();
@@ -83,6 +80,25 @@ export function DesignConfigurator({
   );
 
   const brand = brandChoices.find((b) => b.slug === brandSlug) ?? null;
+
+  // The photos of this design on the device being bought come first:
+  // someone on the Camera page sees it on a camera. With no device
+  // known yet, one photo of each device follows the swatch.
+  const photoDevice = brand?.category ?? device;
+  const onDevice = (photoDevice && design.devicePhotos[photoDevice]) || [];
+  const photos = [
+    ...new Set(
+      [
+        ...onDevice,
+        design.imageUrl,
+        ...design.gallery,
+        ...(onDevice.length
+          ? []
+          : Object.values(design.devicePhotos).map((list) => list[0])),
+      ].filter((u): u is string => Boolean(u)),
+    ),
+  ];
+  const photo = Math.min(photoState, Math.max(photos.length - 1, 0));
   const selectedModel = brand?.models.find((m) => m.id === modelId) ?? null;
   const [added, setAdded] = useState<{ line: string; price: string } | null>(null);
 
@@ -111,6 +127,7 @@ export function DesignConfigurator({
 
   function pickBrand(slug: string) {
     setBrandSlug(slug);
+    setPhoto(0);
     setModelId("");
     setChosenDevice(null);
     setVariantId(null);

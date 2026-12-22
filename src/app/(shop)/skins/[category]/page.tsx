@@ -86,7 +86,7 @@ export default async function CategoryPage({
         </p>
       </header>
 
-      {brands.length === 0 || collections.length === 0 ? (
+      {collections.length === 0 ? (
         /* Two different kinds of nothing, and the customer should be
            told which. No models means we cannot cut this device yet.
            Models but no designs - gimbals today - means we cut it and
@@ -116,39 +116,61 @@ export default async function CategoryPage({
           </h2>
 
           <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {collections.map((c) => (
-              <li key={c.slug}>
-                <Link
-                  href={`/collections/${c.slug}?device=${category}`}
-                  className="group block overflow-hidden rounded-[var(--r-md)] border border-hairline bg-surface-1 transition-colors hover:border-hairline-strong"
-                >
-                  <span className="relative block aspect-square bg-surface-2">
-                    {c.coverUrl && (
-                      <Image
-                        src={c.coverUrl}
-                        alt=""
-                        fill
-                        sizes="(min-width: 1024px) 18vw, 45vw"
-                        className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
-                    )}
-                    <span
-                      aria-hidden
-                      className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"
+            {collections.map((c) => {
+              const cls = `group block overflow-hidden rounded-[var(--r-md)] border border-hairline bg-surface-1 transition-colors ${
+                c.count > 0 ? "hover:border-hairline-strong" : "opacity-60"
+              }`;
+              const face = (
+                <span className="relative block aspect-square bg-surface-2">
+                  {c.coverUrl && (
+                    <Image
+                      src={c.coverUrl}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 18vw, 45vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
-                    <span className="absolute bottom-3 left-3 right-3">
-                      <span className="block text-[14px] font-bold leading-tight text-white">
-                        {c.name}
-                      </span>
-                      <span className="mt-0.5 block text-[11px] text-white/60">
-                        {c.count} {c.count === 1 ? "design" : "designs"}
-                      </span>
+                  )}
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"
+                  />
+                  <span className="absolute bottom-3 left-3 right-3">
+                    <span className="block text-[14px] font-bold leading-tight text-white">
+                      {c.name}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-white/60">
+                      {c.count === 0
+                        ? "Coming soon"
+                        : `${c.count} ${c.count === 1 ? "design" : "designs"}`}
                     </span>
                   </span>
-                </Link>
-              </li>
-            ))}
+                </span>
+              );
+              return (
+                <li key={c.slug}>
+                  {c.count > 0 ? (
+                    <Link href={`/collections/${c.slug}?device=${category}`} className={cls}>
+                      {face}
+                    </Link>
+                  ) : (
+                    <div aria-disabled className={cls}>
+                      {face}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
+
+          {brands.length === 0 && (
+            <p className="mt-8 text-center text-[14px] text-text-mid">
+              We have not added {label.toLowerCase()} models to the site yet.{" "}
+              <Link href="/request-model" className="font-bold text-accent hover:underline">
+                Request your model
+              </Link>
+            </p>
+          )}
 
         </section>
       )}
