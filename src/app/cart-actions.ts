@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { CART_MAX_QTY, cartToken, getOrCreateCart } from "@/lib/cart";
+import { sellableDevices } from "@/lib/designs";
 
 /**
  * What the shop writes to a cart.
@@ -76,7 +77,14 @@ export async function addToCart(input: AddInput): Promise<CartResult> {
     if (input.designId) {
       design = await db.design.findFirst({
         where: { id: input.designId, active: true },
-        select: { id: true, name: true, imageUrl: true, priceInPaise: true, deviceSlugs: true },
+        select: {
+          id: true,
+          name: true,
+          imageUrl: true,
+          priceInPaise: true,
+          deviceSlugs: true,
+          category: { select: { deviceSlugs: true } },
+        },
       });
       if (!design)
         return { ok: false, message: "That design is no longer available." };
@@ -84,7 +92,8 @@ export async function addToCart(input: AddInput): Promise<CartResult> {
       // The pages already enforce this; a crafted request must not
       // order a camera-only texture for a phone.
       const category = variant.deviceModel.category.slug;
-      if (design.deviceSlugs.length > 0 && !design.deviceSlugs.includes(category))
+      const sold = sellableDevices(design.deviceSlugs, design.category.deviceSlugs);
+      if (sold.length > 0 && !sold.includes(category))
         return { ok: false, message: `${design.name} is not made for this device.` };
     }
 

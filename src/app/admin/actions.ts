@@ -1505,7 +1505,7 @@ export async function importBulkDesign(row: BulkDesignWrite): Promise<ActionResu
   try {
     const r = await createBulkDesign(row);
     if (!r.ok) return r;
-    return { ok: true, message: `${row.name} added.`, slug: r.slug };
+    return { ok: true, message: `${row.name} ${r.updated ? "updated" : "added"}.`, slug: r.slug };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Could not add it." };
   }

@@ -8,7 +8,7 @@ import {
   validateBulkDesigns,
 } from "@/app/admin/actions";
 import { uploadFile } from "./upload";
-import { deviceFromFilename } from "@/lib/device-words";
+import { collectionFinder, groupFolder } from "@/lib/bulk-folder";
 
 /**
  * Bulk design upload.
@@ -29,6 +29,7 @@ import { deviceFromFilename } from "@/lib/device-words";
 
 type Option = { slug: string; name: string };
 type ShopCategory = Option & { models: number };
+type Collection = Option & { deviceSlugs?: string[] };
 
 type Group = {
   key: string;
@@ -39,14 +40,18 @@ type Group = {
   extras: { file: File; role: string; device?: string | null }[];
   problems: string[];
   checked: boolean;
+  /** from a skin type / design folder: an existing design gets its photos replaced */
+  fromFolder?: boolean;
+  /** the dry run found this design on the site already */
+  update?: boolean;
   status: "waiting" | "done" | "failed";
   message?: string;
 };
 
 const MAX_BYTES = 40 * 1024 * 1024;
 /** Bigger photos are shrunk in the browser before upload. */
-const SHRINK_OVER = 2.5 * 1024 * 1024;
-const SHRINK_TO_PX = 2400;
+const SHRINK_OVER = 600 * 1024;
+const SHRINK_TO_PX = 1800;
 
 async function shrink(file: File): Promise<File> {
   if (file.size <= SHRINK_OVER) return file;
@@ -61,7 +66,7 @@ async function shrink(file: File): Promise<File> {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.88));
-    if (!blob) return file;
+    if (!blob || blob.size >= file.size) return file;
     return new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" });
   } catch {
     return file;
@@ -103,7 +108,7 @@ export function BulkDesignUpload({
   collections,
   categories,
 }: {
-  collections: Option[];
+  collections: Collection[];
   categories: ShopCategory[];
 }) {
   const [files, setFiles] = useState<File[]>([]);
@@ -114,16 +119,7 @@ export function BulkDesignUpload({
   const [busy, start] = useTransition();
   const [progress, setProgress] = useState<string | null>(null);
 
-  const findCollection = useMemo(() => {
-    const bySlug = new Map(collections.map((c) => [c.slug, c.slug]));
-    const byName = new Map(collections.map((c) => [c.name.toLowerCase(), c.slug]));
-    const one = (k: string) => bySlug.get(k) ?? byName.get(k) ?? bySlug.get(k.replace(/\s+/g, "-"));
-    return (v: string) => {
-      const k = v.trim().toLowerCase();
-      // "Solid Patterns" folder -> "Solid Pattern" collection, and back.
-      return one(k) ?? one(k.replace(/s$/, "")) ?? one(`${k}s`) ?? "";
-    };
-  }, [collections]);
+  const findCollection = useMemo(() => collectionFinder(collections), [collections]);
 
   const findCategory = useMemo(() => {
     const m = new Map<string, string>();
@@ -137,56 +133,33 @@ export function BulkDesignUpload({
   /** Files -> one row per design, with the client-side checks. */
   function build(list: File[], mapping = csv, coll = defaultCollection, cats = defaultCats) {
     const map = new Map<string, Group>();
-    const seen = new Set<string>();
-    for (const file of list) {
+
+    // Folder layout: <skin type>/<design>/<photos named by device>.
+    // The same rules as scripts/check-design-folder.ts (src/lib/bulk-folder.ts).
+    const folder = groupFolder(
+      list.map((file) => ({ file, name: file.name, path: file.webkitRelativePath || file.name })),
+      findCollection,
+    );
+    for (const d of folder.designs) {
+      // The collection's device list (the client's sheet) decides where
+      // a design is sold; its photos only decide what each device shows.
+      const listed = collections.find((c) => c.slug === d.collection)?.deviceSlugs ?? [];
+      map.set(d.key, {
+        key: d.key,
+        name: d.name,
+        collection: d.collection,
+        categories: listed.length ? listed : d.categories,
+        main: d.main,
+        extras: d.extras.map((e) => ({ file: e.file, role: e.role, device: e.device })),
+        problems: [],
+        checked: false,
+        fromFolder: true,
+        status: "waiting",
+      });
+    }
+
+    for (const { file } of folder.rest) {
       const base = file.name.replace(/\.[^.]+$/, "");
-
-      // Folder layout: <skin type>/<design>/<photos named by device>,
-      // e.g. Solid Patterns/Black Sparkle/Black Sparkle Laptop Top.jpg
-      const parts = (file.webkitRelativePath || "").split("/");
-      const typeDir = parts.length >= 3 ? parts[parts.length - 3] : "";
-      const designDir = parts.length >= 3 ? parts[parts.length - 2] : "";
-      const folderCollection = typeDir ? findCollection(typeDir) : "";
-      if (folderCollection && designDir) {
-        const key = `${folderCollection}/${designDir.trim().toLowerCase()}`;
-        // "Laptop Bottom (1).jpg" next to "Laptop Bottom.jpg" is a copy.
-        const norm = `${key}/${base.replace(/\s*\(\d+\)$/, "").replace(/\s+/g, " ").trim().toLowerCase()}`;
-        if (seen.has(norm)) continue;
-        seen.add(norm);
-
-        let g = map.get(key);
-        if (!g) {
-          g = {
-            key,
-            name: designDir.replace(/\s+/g, " ").trim(),
-            collection: folderCollection,
-            categories: [],
-            main: null,
-            extras: [],
-            problems: [],
-            checked: false,
-            status: "waiting",
-          };
-          map.set(key, g);
-        }
-        const device = deviceFromFilename(file.name);
-        if (device) {
-          g.extras.push({ file, role: "MOCKUP", device });
-          if (!g.categories.includes(device)) g.categories.push(device);
-        } else {
-          // The swatch: the photo named after the design wins.
-          const named = base.toLowerCase().startsWith(g.name.toLowerCase());
-          const mainNamed = g.main
-            ? g.main.name.toLowerCase().startsWith(g.name.toLowerCase())
-            : false;
-          if (!g.main || (named && !mainNamed)) {
-            if (g.main) g.extras.push({ file: g.main, role: "LISTING" });
-            g.main = file;
-          } else g.extras.push({ file, role: "LISTING" });
-        }
-        continue;
-      }
-
       const suffix = base.match(ROLE_SUFFIX);
       const designBase = suffix ? base.slice(0, suffix.index).trim() : base;
       const key = designBase.toLowerCase();
@@ -216,10 +189,6 @@ export function BulkDesignUpload({
     }
 
     const out = [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
-    // Top / front photos before inside / bottom / back.
-    const rank = (n: string) =>
-      /\b(top|front)\b/i.test(n) ? 0 : /\binside\b/i.test(n) ? 2 : /\b(bottom|back)\b/i.test(n) ? 3 : 1;
-    for (const g of out) g.extras.sort((a, b) => rank(a.file.name) - rank(b.file.name));
     for (const g of out) {
       if (!g.main) g.problems.push("no main photo (only mockup/layout files)");
       for (const f of [g.main, ...g.extras.map((e) => e.file)].filter(Boolean) as File[]) {
@@ -269,13 +238,20 @@ export function BulkDesignUpload({
           collection: g.collection,
           categories: g.categories,
           extras: g.extras.map((e) => ({ role: e.role })),
+          replace: g.fromFolder,
         })),
       );
-      const byKey = new Map(server.map((s) => [s.key, s.problems]));
+      const byKey = new Map(server.map((s) => [s.key, s]));
       setGroups((gs) =>
         gs.map((g) => {
           const local = g.problems.filter((p) => p.includes(":") || p.startsWith("no main"));
-          return { ...g, problems: [...local, ...(byKey.get(g.key) ?? [])], checked: true };
+          const res = byKey.get(g.key);
+          return {
+            ...g,
+            problems: [...local, ...(res?.problems ?? [])],
+            update: res?.update ?? false,
+            checked: true,
+          };
         }),
       );
     });
@@ -300,13 +276,14 @@ export function BulkDesignUpload({
           deviceSlug?: string | null;
         }[] = [];
         let failed = "";
-        for (const e of g.extras) {
-          const up = await uploadFile(await shrink(e.file));
-          if ("error" in up) {
-            failed = up.error;
-            break;
-          }
-          media.push({ url: up.url, role: e.role as "MOCKUP", deviceSlug: e.device ?? null });
+        // A few at a time: a folder of 900 photos one by one is slow.
+        for (let i = 0; i < g.extras.length && !failed; i += 4) {
+          const batch = g.extras.slice(i, i + 4);
+          const ups = await Promise.all(batch.map(async (e) => uploadFile(await shrink(e.file))));
+          ups.forEach((up, j) => {
+            if ("error" in up) failed ||= up.error;
+            else media.push({ url: up.url, role: batch[j].role as "MOCKUP", deviceSlug: batch[j].device ?? null });
+          });
         }
         if (failed) {
           edit(g.key, { status: "failed", message: failed });
@@ -319,6 +296,7 @@ export function BulkDesignUpload({
           categories: g.categories,
           imageUrl: main.url,
           media,
+          replace: g.fromFolder,
         });
         setGroups((gs) =>
           gs.map((x) =>
@@ -553,7 +531,9 @@ export function BulkDesignUpload({
                           ))}
                         </ul>
                       ) : (
-                        <span className="font-bold text-accent">Ready</span>
+                        <span className="font-bold text-accent">
+                          {g.update ? "Ready (updates photos)" : "Ready"}
+                        </span>
                       )}
                     </td>
                   </tr>

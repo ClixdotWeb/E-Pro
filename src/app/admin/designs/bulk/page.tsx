@@ -16,7 +16,7 @@ export default async function BulkDesignsPage() {
         back={{ label: "Designs", href: "/admin/designs" }}
       />
       <BulkDesignUpload
-        collections={collections.map((c) => ({ slug: c.slug, name: c.name }))}
+        collections={collections.map((c) => ({ slug: c.slug, name: c.name, deviceSlugs: c.deviceSlugs }))}
         categories={categories.map((c) => ({ slug: c.slug, name: c.name, models: c.models }))}
       />
     </>

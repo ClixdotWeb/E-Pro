@@ -12,7 +12,7 @@ import { saveProductCore, type ProductInput } from "../src/lib/admin/products";
 import { createDeviceModelCore } from "../src/lib/admin/models";
 import { checkBulkDesigns } from "../src/lib/admin/bulk-designs";
 import { reservedCollectionSlugs } from "../src/lib/taxonomy";
-import { getDesignPage } from "../src/lib/designs";
+import { getCollection, getDesignPage } from "../src/lib/designs";
 import { getProductBySlug } from "../src/lib/catalog";
 
 const host = new URL(process.env.DATABASE_URL ?? "").hostname;
@@ -210,6 +210,25 @@ async function main() {
     check("bulk: good row passes", res[1].problems.length === 0, res[1].problems.join("; "));
     check("bulk: bad collection and no category reported", res[2].problems.length >= 2, res[2].problems.join("; "));
     check("bulk: dry run wrote nothing", !(await db.design.findFirst({ where: { name: "Zz Brand New Design" } })));
+  }
+
+  /* 7b. the collection's device list (client sheet) decides where a design is sold */
+  {
+    const printed = await db.design.findFirst({
+      where: { categorySlug: "printed-designs", active: true },
+      select: { slug: true },
+    });
+    if (printed) {
+      const page = await getDesignPage(printed.slug);
+      check(
+        `printed design "${printed.slug}" is not sold for camera/lens/gimbal/drone`,
+        !!page && !page.devices.some((d) => ["camera", "lens", "gimbal", "drone"].includes(d)) &&
+          !page.brands.some((b) => b.category === "camera"),
+        page?.devices.join(","),
+      );
+      const onCamera = await getCollection("printed-designs", "camera");
+      check("printed designs collection is hidden on the camera page", onCamera === null);
+    }
   }
 
   /* 7. reserved slugs */

@@ -23,9 +23,20 @@ export type BulkDesignRow = {
   categories: string[];
   /** extra files by role, counted here only for the check */
   extras?: { role: string }[];
+  /**
+   * From a skin type / design folder: a design of the same name in the
+   * same collection is updated (its photos replaced) instead of refused.
+   */
+  replace?: boolean;
 };
 
-export type BulkCheck = { key: string; problems: string[]; slug: string };
+export type BulkCheck = {
+  key: string;
+  problems: string[];
+  slug: string;
+  /** an existing design that this row will update */
+  update?: boolean;
+};
 
 /** Our own storage only - a URL from the browser must not point anywhere. */
 export function isOwnUpload(url: string): boolean {
@@ -36,11 +47,13 @@ export async function checkBulkDesigns(rows: BulkDesignRow[]): Promise<BulkCheck
   const [collections, categories, existing] = await Promise.all([
     db.designCategory.findMany({ select: { slug: true } }),
     db.deviceCategory.findMany({ select: { slug: true } }),
-    db.design.findMany({ select: { slug: true } }),
+    db.design.findMany({ select: { slug: true, name: true, categorySlug: true } }),
   ]);
   const collectionSet = new Set(collections.map((c) => c.slug));
   const categorySet = new Set(categories.map((c) => c.slug));
   const taken = new Set(existing.map((d) => d.slug));
+  const findExisting = (slug: string, name: string) =>
+    existing.find((d) => d.slug === slug || d.name.trim().toLowerCase() === name.trim().toLowerCase());
   const inBatch = new Map<string, number>();
   for (const r of rows) {
     const s = slugify(r.name);
@@ -49,8 +62,15 @@ export async function checkBulkDesigns(rows: BulkDesignRow[]): Promise<BulkCheck
 
   return rows.map((r) => {
     const problems: string[] = [];
-    const slug = slugify(r.name);
+    let slug = slugify(r.name);
+    let update = false;
+    const found = slug ? findExisting(slug, r.name) : undefined;
     if (!r.name.trim() || !slug) problems.push("needs a name");
+    else if (found && r.replace && found.categorySlug === r.collection) {
+      update = true;
+      slug = found.slug;
+    } else if (found && r.replace)
+      problems.push(`a design with this name is already in "${found.categorySlug}"`);
     else if (taken.has(slug)) problems.push("a design with this name already exists");
     else if ((inBatch.get(slug) ?? 0) > 1) problems.push("this name is used twice in the batch");
     if (!r.collection) problems.push("no collection");
@@ -60,7 +80,7 @@ export async function checkBulkDesigns(rows: BulkDesignRow[]): Promise<BulkCheck
       if (!categorySet.has(c)) problems.push(`no category called "${c}"`);
     for (const e of r.extras ?? [])
       if (!MEDIA_ROLES.includes(e.role as MediaRoleName)) problems.push(`unknown photo role "${e.role}"`);
-    return { key: r.key, problems, slug };
+    return { key: r.key, problems, slug, update };
   });
 }
 
@@ -71,7 +91,7 @@ export type BulkDesignWrite = BulkDesignRow & {
 
 export async function createBulkDesign(
   row: BulkDesignWrite,
-): Promise<{ ok: true; slug: string } | { ok: false; message: string }> {
+): Promise<{ ok: true; slug: string; updated?: boolean } | { ok: false; message: string }> {
   const [check] = await checkBulkDesigns([row]);
   if (check.problems.length) return { ok: false, message: check.problems.join("; ") };
   if (!isOwnUpload(row.imageUrl) || row.media.some((m) => !isOwnUpload(m.url)))
@@ -81,6 +101,61 @@ export async function createBulkDesign(
   );
   if (row.media.some((m) => m.deviceSlug && !known.has(m.deviceSlug)))
     return { ok: false, message: "a photo names an unknown category" };
+
+  // An existing design from a folder: the folder is the source of truth
+  // for its photos and devices; name, slug, price and order stay.
+  if (check.update) {
+    const before = await db.design.findUnique({
+      where: { slug: check.slug },
+      select: { imageUrl: true, gallery: true, media: { select: { url: true } } },
+    });
+    await db.$transaction([
+      db.mediaAsset.deleteMany({ where: { design: { slug: check.slug } } }),
+      db.design.update({
+        where: { slug: check.slug },
+        data: {
+          imageUrl: row.imageUrl,
+          gallery: [],
+          deviceSlugs: row.categories,
+          media: {
+            create: row.media.map((m, i) => ({
+              url: m.url,
+              role: m.role,
+              deviceSlug: m.deviceSlug ?? null,
+              position: i,
+            })),
+          },
+        },
+      }),
+    ]);
+    // The replaced photos are this design's own uploads; drop the
+    // stored copies nothing points at any more, so a re-upload does
+    // not leave the old set behind in the database.
+    const fresh = new Set([row.imageUrl, ...row.media.map((m) => m.url)]);
+    const old = [before?.imageUrl, ...(before?.gallery ?? []), ...(before?.media.map((m) => m.url) ?? [])]
+      .filter((u): u is string => !!u && u.startsWith("/uploads/f/") && !fresh.has(u));
+    for (const url of new Set(old)) {
+      // Anything that can hold a photo link - past orders and carts
+      // included, whose lines keep the design photo they were bought with.
+      const like = `%${url}%`;
+      const [{ n }] = await db.$queryRaw<{ n: number }[]>`
+        select (
+          (select count(*) from "Design" where "imageUrl" = ${url} or ${url} = any("gallery")) +
+          (select count(*) from "MediaAsset" where "url" = ${url}) +
+          (select count(*) from "DesignCategory" where "imageUrl" = ${url}) +
+          (select count(*) from "DeviceCategory" where "imageUrl" = ${url}) +
+          (select count(*) from "DeviceModel" where "layoutDiagramUrl" = ${url}) +
+          (select count(*) from "Collection" where "imageUrl" = ${url}) +
+          (select count(*) from "ProductImage" where "url" = ${url}) +
+          (select count(*) from "OrderItem" where "imageUrl" = ${url} or "customData"::text like ${like}) +
+          (select count(*) from "CartItem" where "customData"::text like ${like}) +
+          (select count(*) from "Setting" where "value" like ${like})
+        )::int as n`;
+      if (n === 0)
+        await db.storedFile.deleteMany({ where: { name: url.slice("/uploads/f/".length) } });
+    }
+    return { ok: true, slug: check.slug, updated: true };
+  }
 
   const last = await db.design.findFirst({
     where: { categorySlug: row.collection },

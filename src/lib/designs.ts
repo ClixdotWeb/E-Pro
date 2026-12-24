@@ -119,11 +119,36 @@ export async function getAllDesigns(): Promise<DesignRow[]> {
  * it, and it is the kinder default, because a design nobody can see
  * is a design nobody notices is missing.
  */
+/**
+ * Where a design is sold: its own device list, narrowed by its
+ * collection's (the client's sheet: Texture is not for laptops, even
+ * when a laptop photo of it exists). Empty list = no limit.
+ */
+export function sellableDevices(design: string[], collection: string[]): string[] {
+  if (!collection.length) return design;
+  if (!design.length) return collection;
+  return design.filter((d) => collection.includes(d));
+}
+
+/** Prisma filter: designs sold for this device, by both lists. */
+export function soldFor(device: string) {
+  return {
+    AND: [
+      { OR: [{ deviceSlugs: { isEmpty: true } }, { deviceSlugs: { has: device } }] },
+      {
+        category: {
+          OR: [{ deviceSlugs: { isEmpty: true } }, { deviceSlugs: { has: device } }],
+        },
+      },
+    ],
+  };
+}
+
 export async function getDesignsFor(device: string): Promise<DesignRow[]> {
   const rows = await db.design.findMany({
     where: {
       active: true,
-      OR: [{ deviceSlugs: { isEmpty: true } }, { deviceSlugs: { has: device } }],
+      ...soldFor(device),
     },
     orderBy: [{ position: "asc" }, { name: "asc" }],
     include: { category: { select: { name: true } } },
@@ -177,7 +202,7 @@ export async function getDesignPage(slug: string): Promise<DesignPage | null> {
   const design = await db.design.findFirst({
     where: { slug, active: true },
     include: {
-      category: { select: { name: true } },
+      category: { select: { name: true, deviceSlugs: true } },
       media: {
         orderBy: [{ role: "asc" }, { position: "asc" }],
         select: { url: true, role: true, deviceSlug: true },
@@ -185,18 +210,20 @@ export async function getDesignPage(slug: string): Promise<DesignPage | null> {
     },
   });
   if (!design) return null;
+  const devices = sellableDevices(design.deviceSlugs, design.category.deviceSlugs);
 
   const shown = design.media.filter((m) => m.role !== "CUT_LAYOUT");
   const devicePhotos: Record<string, string[]> = {};
   for (const m of shown) {
-    if (m.deviceSlug) (devicePhotos[m.deviceSlug] ??= []).push(m.url);
+    if (m.deviceSlug && (!devices.length || devices.includes(m.deviceSlug)))
+      (devicePhotos[m.deviceSlug] ??= []).push(m.url);
   }
 
   // No device list means every device, which is the default someone
   // gets by adding a design and not thinking about it.
   const where =
-    design.deviceSlugs.length > 0
-      ? { category: { slug: { in: design.deviceSlugs } } }
+    devices.length > 0
+      ? { category: { slug: { in: devices } } }
       : {};
 
   const models = await db.deviceModel.findMany({
@@ -238,7 +265,7 @@ export async function getDesignPage(slug: string): Promise<DesignPage | null> {
     ],
     devicePhotos,
     priceInPaise: design.priceInPaise,
-    devices: design.deviceSlugs,
+    devices,
     // Apple first, not Poco. See compareBrands.
     brands: [...byBrand.values()].sort((a, b) => compareBrands(a.name, b.name)),
   };
@@ -412,14 +439,7 @@ export async function getCollection(
     where: {
       categorySlug: kind,
       active: true,
-      ...(device
-        ? {
-            OR: [
-              { deviceSlugs: { isEmpty: true } },
-              { deviceSlugs: { has: device } },
-            ],
-          }
-        : {}),
+      ...(device ? soldFor(device) : {}),
     },
     orderBy: [{ position: "asc" }, { name: "asc" }],
     include: { category: { select: { name: true } } },
