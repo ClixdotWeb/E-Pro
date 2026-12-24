@@ -376,7 +376,17 @@ export async function getCollectionsForDevice(
         OR: [{ deviceSlugs: { isEmpty: true } }, { deviceSlugs: { has: device } }],
       },
       orderBy: [{ position: "asc" }, { name: "asc" }],
-      select: { categorySlug: true, imageUrl: true },
+      select: {
+        categorySlug: true,
+        imageUrl: true,
+        // the design on this device, for the tile
+        media: {
+          where: { deviceSlug: device, role: { not: "CUT_LAYOUT" } },
+          orderBy: [{ role: "asc" }, { position: "asc" }],
+          take: 1,
+          select: { url: true },
+        },
+      },
     }),
   ]);
 
@@ -401,7 +411,10 @@ export async function getCollectionsForDevice(
         // sitting on the Lens page as the face of Texture. A roll of
         // the actual film, shot for lenses, is about this device; a
         // camera on a lens page is about the wrong one.
+        // A real design photographed on this device beats everything:
+        // it is the newest picture the shop has of this exact pairing.
         coverUrl:
+          mine.find((d) => d.media.length)?.media[0].url ??
           DEVICE_TILES[`${device}:${c.slug}`] ??
           mine.find((d) => d.imageUrl)?.imageUrl ??
           c.imageUrl ??

@@ -17,6 +17,7 @@
     "db:import:sheets": "tsx --conditions=react-server scripts/import-sheets.ts",
     "typecheck": "tsc --noEmit -p .",
     "designs:check": "tsx --conditions=react-server scripts/check-design-folder.ts",
+    "designs:import": "tsx --conditions=react-server scripts/import-design-folder.ts",
     "test:db": "tsx --conditions=react-server scripts/verify.ts"
   },
   "dependencies": {
