@@ -58,10 +58,18 @@ export function DesignConfigurator({
 
   // Someone who clicked Camera should not have to look past twelve
   // phone brands, so the chips open on the device they arrived on.
-  const inDevice = device
-    ? design.brands.filter((b) => b.category === device)
-    : design.brands;
-  const brandChoices = inDevice.length > 0 ? inDevice : design.brands;
+  const inDevice = useMemo(
+    () => (device ? design.brands.filter((b) => b.category === device) : design.brands),
+    [device, design.brands],
+  );
+  // Arrived from a device we have no models for yet (Laptop before its
+  // models are added): offering phone brands instead sells the wrong
+  // thing, so the page says so and offers WhatsApp.
+  const noModels = !!device && inDevice.length === 0;
+  const brandChoices = useMemo(
+    () => (noModels ? [] : inDevice.length > 0 ? inDevice : design.brands),
+    [noModels, inDevice, design.brands],
+  );
 
   const [brandSlug, setBrandSlug] = useState<string | null>(
     brandChoices.length === 1 ? brandChoices[0].slug : null,
@@ -262,6 +270,24 @@ export function DesignConfigurator({
           )}
         </p>
 
+        {noModels ? (
+          <div className="mt-6 rounded-[var(--r-md)] border border-hairline bg-surface-1 p-5">
+            <p className="text-[15px] font-bold text-text-hi">
+              {categoryLabels[device!] ?? device} models are coming soon
+            </p>
+            <p className="mt-2 text-[13.5px] leading-relaxed text-text-mid">
+              We cut this design for your {(categoryLabels[device!] ?? device!).toLowerCase()}, but
+              the models are not on the site yet. Tell us yours and we will quote it.
+            </p>
+            <Link
+              href="/request-model"
+              className="mt-4 inline-flex h-11 items-center rounded-full bg-accent px-6 text-[14px] font-bold text-accent-ink hover:bg-accent-hover"
+            >
+              Request your model
+            </Link>
+          </div>
+        ) : (
+        <>
         {/* 1. brand */}
         <Step n={1} title="Select brand" value={brand?.name}>
           {brandGroups.map(([category, brands]) => (
@@ -443,6 +469,9 @@ export function DesignConfigurator({
           </Step>
         )}
 
+        </>
+        )}
+
         {/* buy */}
         <div className="mt-8 border-t border-hairline pt-6">
           {totalInPaise !== null && quantity > 1 && (
@@ -456,6 +485,7 @@ export function DesignConfigurator({
             </p>
           )}
 
+          {!noModels && (
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex h-12 items-center rounded-[var(--r-sm)] border border-hairline">
               <button
@@ -488,6 +518,7 @@ export function DesignConfigurator({
               {buyLabel}
             </button>
           </div>
+          )}
 
           {result && !result.ok && (
             <p role="status" className="mt-3 text-[13px] text-danger">
@@ -538,7 +569,7 @@ export function DesignConfigurator({
 
           <a
             href={whatsappAboutDevice({
-              device: chosenDevice?.deviceName ?? "device",
+              device: chosenDevice?.deviceName ?? (noModels ? categoryLabels[device!] ?? device! : "device"),
               design: design.name,
               coverage: chosen?.label ?? null,
               logoCutout: chosenDevice?.logoCutout ? logoCutout : null,
