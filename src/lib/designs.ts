@@ -419,12 +419,12 @@ export async function getCollectionsForDevice(
           mine.find((d) => d.imageUrl)?.imageUrl ??
           c.imageUrl ??
           null,
-        listed: c.deviceSlugs.length > 0,
       };
     })
-    // An unlisted empty collection stays hidden. A listed one shows as
-    // "Coming soon" (not a link) until its first design arrives.
-    .filter((c) => c.count > 0 || c.listed);
+    // An empty collection is hidden - a "Coming soon" tile is a dead
+    // end with an old stock photo on it. The first design added to it
+    // brings it back by itself.
+    .filter((c) => c.count > 0);
 }
 
 export type DesignCollectionPage = {

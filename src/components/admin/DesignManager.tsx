@@ -594,7 +594,7 @@ export function DesignManager({
                 </div>
                 <p className="mt-2 text-[12px] text-text-low">
                   {kindDevices.length
-                    ? "Shows in the ticked categories, as \"Coming soon\" until a design is added."
+                    ? "Shows in the ticked categories once it has a design for them."
                     : "Nothing ticked: shows wherever it has designs."}
                 </p>
               </div>
