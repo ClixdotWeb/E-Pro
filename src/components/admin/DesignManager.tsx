@@ -356,9 +356,12 @@ export function DesignManager({
             >
               <span className="relative block aspect-square bg-surface-2">
                 {(() => {
-                  // No tile photo of its own: show its first design, the
-                  // same way the shop does, so no tile sits empty.
-                  const cover = c.imageUrl ?? designs.find((d) => d.categorySlug === c.slug && d.imageUrl)?.imageUrl;
+                  // Same picture the shop shows: a real design that is on
+                  // sale. The old stock tile photos only come last, so the
+                  // client never sees a picture that is not theirs.
+                  const mine = designs.filter((d) => d.categorySlug === c.slug && d.imageUrl);
+                  const cover =
+                    mine.find((d) => d.active)?.imageUrl ?? mine[0]?.imageUrl ?? null;
                   return cover ? (
                   <Image
                     src={cover}
@@ -367,7 +370,11 @@ export function DesignManager({
                     sizes="20vw"
                     className="object-cover"
                   />
-                  ) : null;
+                  ) : (
+                    <span className="absolute inset-0 grid place-items-center px-4 text-center text-[12px] text-text-low">
+                      No designs yet. Press + Add.
+                    </span>
+                  );
                 })()}
               </span>
               <span className="block px-3 py-2.5">
@@ -376,14 +383,18 @@ export function DesignManager({
                 </span>
                 <span className="mt-0.5 flex items-center justify-between gap-2">
                   <span className="min-w-0 truncate text-[11.5px] text-text-low">
-                    {c.designs === 0
-                      ? "Empty — not on the shop yet"
-                      : `${c.designs} design${c.designs === 1 ? "" : "s"} · ${showsIn(
-                          designs
-                            .filter((d) => d.categorySlug === c.slug)
-                            .map((d) => d.deviceSlugs),
+                    {(() => {
+                      const live = designs.filter((d) => d.categorySlug === c.slug && d.active);
+                      const hidden = designs.filter((d) => d.categorySlug === c.slug && !d.active).length;
+                      if (live.length === 0)
+                        return hidden
+                          ? `${hidden} hidden — not on the shop`
+                          : "Empty — not on the shop yet";
+                      return `${live.length} on the shop · ${showsIn(
+                        live.map((d) => d.deviceSlugs),
                         catNames,
-                        )}`}
+                      )}`;
+                    })()}
                   </span>
                   <span className="flex shrink-0 items-center gap-3">
                     <button
