@@ -24,7 +24,7 @@ export default async function DesignsPage() {
     <>
       <PageHeader
         title="Designs"
-        description="The artwork customers choose from. Every design here shows in the categories you pick for it."
+        description="The artwork customers choose from, grouped by skin type. Each design is sold on the devices its skin type is ticked for."
       />
       <DesignManager
         categories={categories}

@@ -151,6 +151,6 @@ export async function createDeviceModelCore(input: NewModelInput): Promise<NewMo
     message:
       plan.length > 0
         ? `${brand} ${name} added with ${plan.length} skin${plan.length === 1 ? "" : "s"}.`
-        : `${brand} ${name} added. Give it prices on the Pricing page before it can be bought.`,
+        : `${brand} ${name} added. Give it prices on the Prices page before it can be bought.`,
   };
 }

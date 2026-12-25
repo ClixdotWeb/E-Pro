@@ -4,16 +4,16 @@ import { getCategories, getMaterials } from "@/lib/taxonomy";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Add product" };
+export const metadata = { title: "Add a material" };
 
 export default async function NewProductPage() {
   const [categories, materials] = await Promise.all([getCategories(), getMaterials()]);
   return (
     <>
       <PageHeader
-        title="Add product"
-        description="A name and one model with a price is enough to start."
-        back={{ label: "Products", href: "/admin/products" }}
+        title="Add a material"
+        description="A new material for one device, e.g. Laptop Skins - Carbon Fibre. To add a design, go to Designs instead."
+        back={{ label: "Materials", href: "/admin/products" }}
       />
 
       <ProductForm

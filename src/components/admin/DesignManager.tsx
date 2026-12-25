@@ -172,9 +172,9 @@ export function DesignManager({
 
     // Ask for what is missing in the form's own order.
     const missing = !draft.deviceSlugs.length
-      ? "Step 1: pick at least one category."
+      ? "Step 1: pick at least one device."
       : !draft.categorySlug
-        ? "Step 2: pick a collection."
+        ? "Step 2: pick a skin type."
         : !file && !draft.id
           ? "Step 3: add a photo of the design."
           : !draft.name.trim()
@@ -242,7 +242,7 @@ export function DesignManager({
   }
 
   function removeKind(c: DesignCategoryRow) {
-    if (!window.confirm(`Delete the ${c.name} collection?`)) return;
+    if (!window.confirm(`Delete the ${c.name} skin type?`)) return;
     startTransition(async () => {
       const r = await deleteDesignCategory(c.slug);
       setResult(r);
@@ -290,12 +290,12 @@ export function DesignManager({
 
         <span className="text-[13px] text-text-low">
           {designs.length} design{designs.length === 1 ? "" : "s"} in{" "}
-          {categories.length} collection{categories.length === 1 ? "" : "s"}
+          {categories.length} skin type{categories.length === 1 ? "" : "s"}
         </span>
 
         <span className="ml-auto flex items-center gap-2">
           <label htmlFor="new-kind" className="sr-only">
-            New collection
+            New skin type
           </label>
           <input
             id="new-kind"
@@ -304,7 +304,7 @@ export function DesignManager({
             onKeyDown={(e) => {
               if (e.key === "Enter") addCategory();
             }}
-            placeholder="New collection — e.g. Marble"
+            placeholder="New skin type — e.g. Marble"
             className="h-11 w-[220px] rounded-[8px] border border-hairline bg-surface-1 px-4 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
           />
           <button
@@ -313,7 +313,7 @@ export function DesignManager({
             disabled={pending || !newCategory.trim()}
             className="h-11 rounded-[8px] border border-hairline px-4 text-[13px] font-bold text-text-mid hover:border-hairline-strong hover:text-text-hi disabled:opacity-40"
           >
-            Add collection
+            Add skin type
           </button>
         </span>
       </div>
@@ -322,8 +322,8 @@ export function DesignManager({
       <ol className="mb-8 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-[12px] border border-hairline bg-surface-1 px-4 py-3 text-[12.5px]">
         <li className="mr-2 font-bold text-text-hi">On the shop:</li>
         {[
-          ["Category", "Lens"],
-          ["Collection", "Texture"],
+          ["Device", "Lens"],
+          ["Skin type", "Texture"],
           ["Design", "Black Honeycomb"],
           ["Brand & model", "Canon RF 24-105"],
         ].map(([step, example], i) => (
@@ -336,7 +336,7 @@ export function DesignManager({
           </li>
         ))}
         <li className="basis-full text-text-low sm:ml-auto sm:basis-auto">
-          The price comes from Products, not from here.
+          The price comes from Prices, not from here.
         </li>
       </ol>
 
@@ -346,7 +346,7 @@ export function DesignManager({
           does not have. */}
       <section className="mb-10">
         <h2 className="mb-3 text-[15px] font-bold tracking-tight text-text-hi">
-          Collections
+          Skin types
         </h2>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {categories.map((c) => (
@@ -355,15 +355,20 @@ export function DesignManager({
               className="overflow-hidden rounded-[12px] border border-hairline bg-surface-1"
             >
               <span className="relative block aspect-square bg-surface-2">
-                {c.imageUrl && (
+                {(() => {
+                  // No tile photo of its own: show its first design, the
+                  // same way the shop does, so no tile sits empty.
+                  const cover = c.imageUrl ?? designs.find((d) => d.categorySlug === c.slug && d.imageUrl)?.imageUrl;
+                  return cover ? (
                   <Image
-                    src={c.imageUrl}
+                    src={cover}
                     alt=""
                     fill
                     sizes="20vw"
                     className="object-cover"
                   />
-                )}
+                  ) : null;
+                })()}
               </span>
               <span className="block px-3 py-2.5">
                 <span className="block truncate text-[13px] font-bold text-text-hi">
@@ -451,7 +456,7 @@ export function DesignManager({
 
                       <dl className="mt-2 space-y-1 text-[12px]">
                         <div className="flex gap-2">
-                          <dt className="w-[72px] shrink-0 text-text-low">Collection</dt>
+                          <dt className="w-[72px] shrink-0 text-text-low">Skin type</dt>
                           <dd className="font-bold text-text-hi">{c.name}</dd>
                         </div>
                         <div className="flex gap-2">
@@ -519,7 +524,7 @@ export function DesignManager({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Edit the ${editingKind.name} collection`}
+          aria-label={`Edit the ${editingKind.name} skin type`}
           className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/70 p-4"
         >
           <div className="w-full max-w-[460px] rounded-[16px] border border-hairline bg-surface-1 p-6">
@@ -594,7 +599,7 @@ export function DesignManager({
                 </div>
                 <p className="mt-2 text-[12px] text-text-low">
                   {kindDevices.length
-                    ? "Shows in the ticked categories once it has a design for them."
+                    ? "Shows on the ticked devices once it has a design for them."
                     : "Nothing ticked: shows wherever it has designs."}
                 </p>
               </div>
@@ -643,7 +648,7 @@ export function DesignManager({
                 disabled={pending}
                 className="ml-auto text-[12.5px] font-bold text-text-low hover:text-danger disabled:opacity-40"
               >
-                Delete collection
+                Delete skin type
               </button>
             </div>
           </div>
@@ -663,7 +668,7 @@ export function DesignManager({
             </h2>
 
             <div className="mt-5 space-y-6">
-              <Field step={1} label="Which categories is this skin made for?">
+              <Field step={1} label="Which devices is this skin made for?">
                 <div className="flex flex-wrap gap-2">
                   {shopCategories.map((c) => {
                     const on = draft.deviceSlugs.includes(c.slug);
@@ -673,7 +678,7 @@ export function DesignManager({
                         key={c.slug}
                         type="button"
                         disabled={empty && !on}
-                        title={empty ? "No models added in this category yet" : undefined}
+                        title={empty ? "No models added for this device yet" : undefined}
                         onClick={() =>
                           setDraft({
                             ...draft,
@@ -700,7 +705,7 @@ export function DesignManager({
                 </p>
               </Field>
 
-              <Field step={2} label="Which collection does it belong to?">
+              <Field step={2} label="Which skin type is it?">
                 <div className="flex flex-wrap gap-2">
                   {categories.map((c) => {
                     const on = draft.categorySlug === c.slug;
@@ -871,7 +876,7 @@ export function DesignManager({
                               onChange={(e) => changeMediaDevice(m.id, e.target.value)}
                               className="h-9 flex-1 rounded-[6px] border border-hairline bg-surface-2 px-2 text-[12.5px] text-text-hi"
                             >
-                              <option value="">All categories</option>
+                              <option value="">All devices</option>
                               {shopCategories.map((c) => (
                                 <option key={c.slug} value={c.slug}>
                                   {c.name}
@@ -914,7 +919,7 @@ export function DesignManager({
                           onChange={(e) => setMediaDevice(e.target.value)}
                           className="h-9 rounded-[6px] border border-hairline bg-surface-2 px-2 text-[12.5px] text-text-hi"
                         >
-                          <option value="">All categories</option>
+                          <option value="">All devices</option>
                           {shopCategories.map((c) => (
                             <option key={c.slug} value={c.slug}>
                               {c.name}
@@ -1032,7 +1037,7 @@ function Field({
  */
 function showsIn(lists: string[][], labels: Record<string, string> = {}): string {
   if (lists.length === 0) return "—";
-  if (lists.some((l) => l.length === 0)) return "Every category";
+  if (lists.some((l) => l.length === 0)) return "Every device";
   const all = [...new Set(lists.flat())];
   return all.map((s) => labels[s] ?? CATEGORY_LABEL[s] ?? s).join(", ");
 }

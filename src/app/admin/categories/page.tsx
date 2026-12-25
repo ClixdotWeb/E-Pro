@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { UNCATEGORISED } from "@/lib/catalog-shared";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Categories" };
+export const metadata = { title: "Devices" };
 
 /**
  * Categories.
@@ -37,8 +37,8 @@ export default async function AdminCategoriesPage() {
   return (
     <>
       <PageHeader
-        title="Categories"
-        description="Lens, Camera, Phone and the rest. These are the tiles on the homepage and the pages customers browse."
+        title="Devices"
+        description="Phone, Laptop, Camera, Lens and the rest - the tiles on the homepage. Add a device here first, then its models under Brands & models."
       />
 
       <CategoryManager

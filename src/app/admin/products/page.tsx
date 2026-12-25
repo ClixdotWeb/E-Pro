@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/admin/ui";
 import { ProductTable } from "@/components/admin/ProductTable";
 import { getAllProducts } from "@/lib/catalog";
 
-export const metadata = { title: "Products" };
+export const metadata = { title: "Materials" };
 
 type Filter = "all" | "no-photo" | "odd-price" | "no-category";
 
@@ -20,9 +20,9 @@ export default async function AdminProductsPage({
   return (
     <>
       <PageHeader
-        title="Products"
-        description="Everything in the shop. Click a row to edit it."
-        action={{ label: "Add product", href: "/admin/products/new" }}
+        title="Materials"
+        description="Each device in each material (Printed, Korean, Imported...) with its price per model. Click a row to change prices or add a model to it. Designs are added under Designs, not here."
+        action={{ label: "Add a material", href: "/admin/products/new" }}
       />
 
       <ProductTable

@@ -60,7 +60,7 @@ export default async function EditProductPage({
     <>
       <PageHeader
         title={product.title}
-        back={{ label: "Products", href: "/admin/products" }}
+        back={{ label: "Materials", href: "/admin/products" }}
       />
 
       {/* What is wrong with this one, if anything, before the form. */}

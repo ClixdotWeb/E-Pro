@@ -321,7 +321,9 @@ export async function getCatalogStats() {
   // Drafts are the gap between what exists and what is for sale. The
   // phone catalogue is 2400 options waiting on a price, and a
   // dashboard that only counts the live ones does not say so.
-  const drafts = products.filter((p) => p.status !== "ACTIVE");
+  // Archived products were switched off on purpose (a material the shop
+  // does not sell yet), so they are not "waiting" on anything.
+  const drafts = products.filter((p) => p.status === "DRAFT");
 
   return {
     products: products.length,

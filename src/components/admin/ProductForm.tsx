@@ -450,7 +450,7 @@ export function ProductForm({
                       />
                       {v.title && !v.deviceModelId && (
                         <p className="mt-1 text-[11.5px] text-danger">
-                          Not in the list. Add it on the Models page first.
+                          Not in the list. Add it under Brands & models first.
                         </p>
                       )}
                       {(() => {
@@ -634,7 +634,7 @@ export function ProductForm({
               {pending
                 ? "Saving…"
                 : mode === "new"
-                  ? "Add product"
+                  ? "Add a material"
                   : "Save changes"}
             </button>
           </div>

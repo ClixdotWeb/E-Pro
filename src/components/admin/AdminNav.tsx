@@ -16,7 +16,7 @@ import { Logo } from "@/components/Logo";
  * sidebar on a phone leaves no room for a table.
  */
 
-const NAV: { href: string; label: string; icon: React.ReactNode }[] = [
+const NAV: { href: string; label: string; hint?: string; icon: React.ReactNode }[] = [
   {
     href: "/admin",
     label: "Overview",
@@ -34,7 +34,8 @@ const NAV: { href: string; label: string; icon: React.ReactNode }[] = [
   },
   {
     href: "/admin/products",
-    label: "Products",
+    label: "Materials",
+    hint: "Printed, Korean, Imported…",
     icon: (
       <>
         <path d="M12 2.8l8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z" />
@@ -44,7 +45,8 @@ const NAV: { href: string; label: string; icon: React.ReactNode }[] = [
   },
   {
     href: "/admin/models",
-    label: "Models",
+    label: "Brands & models",
+    hint: "iPhone 15, MacBook Air…",
     icon: (
       <>
         <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
@@ -55,6 +57,7 @@ const NAV: { href: string; label: string; icon: React.ReactNode }[] = [
   {
     href: "/admin/designs",
     label: "Designs",
+    hint: "Photos, by skin type",
     icon: (
       <>
         <path d="M3.5 16.5l5-6 4 4.5 3-3.5 5 5" />
@@ -65,7 +68,8 @@ const NAV: { href: string; label: string; icon: React.ReactNode }[] = [
   },
   {
     href: "/admin/pricing",
-    label: "Pricing",
+    label: "Prices",
+    hint: "Change many at once",
     icon: (
       <>
         <path d="M12 6v12M9.5 9.2A2.4 2.4 0 0 1 12 7.4c1.4 0 2.5.9 2.5 2M14.5 14.8A2.4 2.4 0 0 1 12 16.6c-1.4 0-2.5-.9-2.5-2" />
@@ -85,7 +89,8 @@ const NAV: { href: string; label: string; icon: React.ReactNode }[] = [
   },
   {
     href: "/admin/categories",
-    label: "Categories",
+    label: "Devices",
+    hint: "Phone, Laptop, Camera…",
     icon: (
       <>
         <rect x="3" y="3" width="7.5" height="7.5" rx="2" />
@@ -169,19 +174,21 @@ const GROUPS: { title: string; hrefs: string[] }[] = [
     hrefs: ["/admin", "/admin/orders", "/admin/customers"],
   },
   {
-    title: "Catalogue",
-    hrefs: [
-      "/admin/categories",
-      "/admin/models",
-      "/admin/designs",
-      "/admin/products",
-      "/admin/pricing",
-      "/admin/stock",
-    ],
+    // The four screens the shop owner actually uses, in the order the
+    // shop is built: device -> its models -> designs -> what they cost.
+    title: "Your shop",
+    hrefs: ["/admin/categories", "/admin/models", "/admin/designs", "/admin/pricing"],
   },
   {
-    title: "The site",
-    hrefs: ["/admin/faq", "/admin/reviews", "/admin/discounts", "/admin/settings"],
+    title: "More",
+    hrefs: [
+      "/admin/products",
+      "/admin/stock",
+      "/admin/discounts",
+      "/admin/faq",
+      "/admin/reviews",
+      "/admin/settings",
+    ],
   },
   {
     title: "Help",
@@ -316,7 +323,12 @@ function List({ pathname }: { pathname: string }) {
                     >
                       {item.icon}
                     </svg>
-                    {item.label}
+                    <span className="min-w-0">
+                      <span className="block">{item.label}</span>
+                      {item.hint && (
+                        <span className="block truncate text-[11px] font-normal text-text-low">{item.hint}</span>
+                      )}
+                    </span>
                   </Link>
                 </li>
               );

@@ -131,7 +131,7 @@ export async function saveProductCore(
     if (candidates.length === 0)
       return {
         ok: false,
-        message: `"${name}" is not a model in ${category.name}. Add it on the Models page first, then pick it here.`,
+        message: `"${name}" is not a model in ${category.name}. Add it under Brands & models first, then pick it here.`,
       };
     if (candidates.length > 1)
       return {
@@ -144,7 +144,7 @@ export async function saveProductCore(
     if (portion && !m.portions.includes(portion))
       return {
         ok: false,
-        message: `${m.brand} ${m.name} has no ${portion.toLowerCase()} part. Set its parts on the Models page.`,
+        message: `${m.brand} ${m.name} has no ${portion.toLowerCase()} part. Set its parts under Brands & models.`,
       };
     fresh.push({ row, modelId: m.id, modelSlug: m.slug, portion });
   }

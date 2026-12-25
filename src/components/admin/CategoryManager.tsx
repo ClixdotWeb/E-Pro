@@ -39,14 +39,6 @@ export type CategoryRow = {
   active: boolean;
 };
 
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
 export function CategoryManager({ initial }: { initial: CategoryRow[] }) {
   const router = useRouter();
   const rows = initial;
@@ -64,7 +56,7 @@ export function CategoryManager({ initial }: { initial: CategoryRow[] }) {
 
     const clean = name.trim();
     if (!clean) {
-      setError("Type the category name first, then press Add.");
+      setError("Type the device name first, then press Add.");
       return;
     }
 
@@ -158,7 +150,7 @@ ${row.count} product${row.count === 1 ? "" : "s"} will be left with no category,
   return (
     <>
       {/* add */}
-      <Card title="Add a category" className="mb-5">
+      <Card title="Add a device" className="mb-5">
         <form onSubmit={add} className="flex flex-wrap items-start gap-3">
           <div className="min-w-[220px] flex-1">
             <label htmlFor="new-category" className="sr-only">
@@ -182,8 +174,8 @@ ${row.count} product${row.count === 1 ? "" : "s"} will be left with no category,
             >
               {error ??
                 (name.trim()
-                  ? `It will live at /skins/${slugify(name)}`
-                  : "The category name, as a customer would say it.")}
+                  ? `Customers will see "${name.trim()}" on the homepage.`
+                  : "The device name, as a customer would say it.")}
             </p>
           </div>
 
@@ -210,7 +202,7 @@ ${row.count} product${row.count === 1 ? "" : "s"} will be left with no category,
       <div className="overflow-hidden rounded-[14px] border border-hairline bg-surface-1">
         <div className="hidden items-center gap-4 border-b border-hairline px-5 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-text-low sm:flex">
           <span className="w-[56px]">Tile</span>
-          <span className="flex-1">Category</span>
+          <span className="flex-1">Device</span>
           <span className="w-[90px] text-right">Models</span>
           <span className="w-[120px] text-right">Order</span>
           <span className="w-[92px] text-right">Actions</span>
@@ -240,9 +232,6 @@ ${row.count} product${row.count === 1 ? "" : "s"} will be left with no category,
                 <p className="flex flex-wrap items-center gap-2 truncate text-[14px] font-bold text-text-hi">
                   {row.name}
                   {!row.active && <Pill tone="warning">Hidden</Pill>}
-                </p>
-                <p className="mt-0.5 truncate font-mono text-[12px] text-text-low">
-                  /skins/{row.slug}
                 </p>
                 {row.tagline && (
                   <p className="mt-1 truncate text-[12px] text-text-mid">

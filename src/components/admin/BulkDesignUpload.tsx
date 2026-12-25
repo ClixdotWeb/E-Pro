@@ -317,64 +317,71 @@ export function BulkDesignUpload({
 
   return (
     <div className="space-y-6 pb-16">
-      {/* 1. files */}
+      {/* 1. files - the folder is the way; the rest is tucked away */}
       <section className="rounded-[14px] border border-hairline bg-surface-1 p-5">
         <h2 className="flex items-center gap-2 text-[14px] font-bold text-text-hi">
-          <Step n={1} /> Pick the photos
+          <Step n={1} /> Pick the folder of photos
         </h2>
-        <p className="mt-1 text-[12.5px] text-text-mid">
-          Easiest: pick a folder laid out as <b>skin type → design → photos</b> (e.g.{" "}
-          <i>Solid Patterns / Black Sparkle / Black Sparkle Laptop Top.jpg</i>). Photos with a
-          device in the name (Camera, Laptop, Drone…) show to customers of that device; the one
-          named after the design is the main photo. Loose photos: one per design, add{" "}
-          <b>- mockup</b>, <b>- layout</b> or <b>- listing</b> to attach extras.
+        <p className="mt-1 text-[13px] text-text-mid">
+          The same folder the photos came in: <b>skin type → design name → photos</b>.
         </p>
-        <div className="mt-4 flex flex-wrap gap-4">
-          <label className="text-[12.5px] font-bold text-text-hi">
-            Photos
-            <input
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => pickFiles(e.target.files)}
-              className="mt-2 block text-[12.5px] font-normal text-text-mid file:mr-2 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:font-bold file:text-text-hi"
-            />
-          </label>
-          <label className="text-[12.5px] font-bold text-text-hi">
-            …or a whole folder
-            <input
-              type="file"
-              multiple
-              // @ts-expect-error - non-standard, supported by every desktop browser
-              webkitdirectory=""
-              onChange={(e) => pickFiles(e.target.files)}
-              className="mt-2 block text-[12.5px] font-normal text-text-mid file:mr-2 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:font-bold file:text-text-hi"
-            />
-          </label>
-          <label className="text-[12.5px] font-bold text-text-hi">
-            CSV mapping (optional)
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              onChange={(e) => pickCsv(e.target.files?.[0] ?? null)}
-              className="mt-2 block text-[12.5px] font-normal text-text-mid file:mr-2 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:font-bold file:text-text-hi"
-            />
-          </label>
-        </div>
-        <p className="mt-3 text-[12px] text-text-low">
-          CSV columns: <code>file,name,collection,categories</code> — e.g.{" "}
-          <code>forged-carbon,Forged Carbon,Texture,camera|lens</code>
+        <p className="mt-1 text-[12.5px] text-text-low">
+          e.g. <i>Printed designs / Aqua Veil / Aqua Veil Laptop Top.jpg</i> — a photo with a
+          device in its name (Laptop, Camera, iPad…) is shown to buyers of that device.
         </p>
+        <label className="mt-4 inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-accent px-6 text-[14px] font-bold text-black hover:opacity-90">
+          Choose folder
+          <input
+            type="file"
+            multiple
+            // @ts-expect-error - non-standard, supported by every desktop browser
+            webkitdirectory=""
+            onChange={(e) => pickFiles(e.target.files)}
+            className="sr-only"
+          />
+        </label>
+
+        <details className="mt-5 text-[12.5px] text-text-mid">
+          <summary className="cursor-pointer font-bold text-text-hi">Other ways (single photos, CSV)</summary>
+          <p className="mt-2">
+            Single photos: one photo per design. Then pick the skin type and devices in step 2.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-4">
+            <label className="text-[12.5px] font-bold text-text-hi">
+              Photos
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => pickFiles(e.target.files)}
+                className="mt-2 block text-[12.5px] font-normal text-text-mid file:mr-2 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:font-bold file:text-text-hi"
+              />
+            </label>
+            <label className="text-[12.5px] font-bold text-text-hi">
+              CSV list (optional)
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => pickCsv(e.target.files?.[0] ?? null)}
+                className="mt-2 block text-[12.5px] font-normal text-text-mid file:mr-2 file:rounded-[6px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:font-bold file:text-text-hi"
+              />
+            </label>
+          </div>
+          <p className="mt-3 text-[12px] text-text-low">
+            CSV columns: <code>file,name,collection,categories</code> — e.g.{" "}
+            <code>forged-carbon,Forged Carbon,Texture,camera|lens</code>
+          </p>
+        </details>
       </section>
 
       {/* 2. defaults */}
       <section className="rounded-[14px] border border-hairline bg-surface-1 p-5">
         <h2 className="flex items-center gap-2 text-[14px] font-bold text-text-hi">
-          <Step n={2} /> For rows with nothing of their own
+          <Step n={2} /> Skin type and devices <span className="font-normal text-text-low">(only for photos not in a folder)</span>
         </h2>
         <div className="mt-4 flex flex-wrap items-start gap-6">
           <label className="text-[12.5px] font-bold text-text-hi">
-            Collection
+            Skin type
             <select
               value={defaultCollection}
               onChange={(e) => setDefaults(e.target.value, defaultCats)}
@@ -389,7 +396,7 @@ export function BulkDesignUpload({
             </select>
           </label>
           <div className="text-[12.5px] font-bold text-text-hi">
-            Shows in
+            Devices
             <div className="mt-2 flex flex-wrap gap-2">
               {categories.map((c) => {
                 const on = defaultCats.includes(c.slug);
@@ -423,7 +430,7 @@ export function BulkDesignUpload({
       <section className="rounded-[14px] border border-hairline bg-surface-1 p-5">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="flex items-center gap-2 text-[14px] font-bold text-text-hi">
-            <Step n={3} /> Check, then import
+            <Step n={3} /> Check, then add to the shop
           </h2>
           <span className="text-[12.5px] text-text-mid">
             {groups.length} design{groups.length === 1 ? "" : "s"} from {files.length} file
@@ -436,7 +443,7 @@ export function BulkDesignUpload({
               disabled={busy || groups.length === 0}
               className="h-10 rounded-full border border-hairline px-5 text-[13px] font-bold text-text-hi hover:border-accent disabled:opacity-40"
             >
-              Check (dry run)
+              Check first
             </button>
             <button
               type="button"
@@ -444,7 +451,7 @@ export function BulkDesignUpload({
               disabled={busy || !allChecked || ready.length === 0}
               className="h-10 rounded-full bg-accent px-5 text-[13px] font-bold text-black disabled:opacity-40"
             >
-              Import {ready.length || ""} design{ready.length === 1 ? "" : "s"}
+              Add {ready.length || ""} design{ready.length === 1 ? "" : "s"}
             </button>
           </span>
         </div>
@@ -456,7 +463,7 @@ export function BulkDesignUpload({
         )}
 
         {groups.length === 0 ? (
-          <p className="mt-4 text-[13px] text-text-mid">Pick photos above to see them here.</p>
+          <p className="mt-4 text-[13px] text-text-mid">Choose the folder above. Then press Check first, then Add.</p>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-[12.5px]">
@@ -464,8 +471,8 @@ export function BulkDesignUpload({
                 <tr>
                   <th className="py-2 pr-3">Photo</th>
                   <th className="py-2 pr-3">Name</th>
-                  <th className="py-2 pr-3">Collection</th>
-                  <th className="py-2 pr-3">Shows in</th>
+                  <th className="py-2 pr-3">Skin type</th>
+                  <th className="py-2 pr-3">Devices</th>
                   <th className="py-2 pr-3">Extra photos</th>
                   <th className="py-2">Status</th>
                 </tr>
@@ -487,7 +494,7 @@ export function BulkDesignUpload({
                     </td>
                     <td className="py-2 pr-3">
                       <select
-                        aria-label="Collection"
+                        aria-label="Skin type"
                         value={g.collection}
                         disabled={g.status !== "waiting"}
                         onChange={(e) => edit(g.key, { collection: e.target.value })}

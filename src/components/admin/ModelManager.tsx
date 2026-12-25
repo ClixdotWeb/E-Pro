@@ -600,13 +600,13 @@ export function ModelManager({
                                 <Pill tone="danger">Nothing to buy</Pill>
                               )}
                             </span>
-                            <span className="mt-0.5 block truncate font-mono text-[11.5px] text-text-low">
-                              {shopUrl(category, row)}
-                            </span>
                           </span>
 
-                          <span className="w-[110px] shrink-0 whitespace-nowrap text-right text-[12.5px] text-text-mid">
-                            {row.onSale} of {row.skins} skins
+                          <span
+                            title="How many materials (Printed, Korean...) this model is on sale in"
+                            className="w-[140px] shrink-0 whitespace-nowrap text-right text-[12.5px] text-text-mid"
+                          >
+                            {row.onSale} of {row.skins} materials
                           </span>
 
                           {/* Fixed columns, so every row's actions line up

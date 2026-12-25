@@ -122,10 +122,59 @@ export default async function AdminOverviewPage() {
         description="Where the shop stands right now, and what needs you today."
       />
 
+      {/* The four jobs the shop owner comes here for, one click each. */}
+      <section aria-label="What do you want to do?" className="mb-8">
+        <h2 className="mb-3 text-[15px] font-bold tracking-tight text-text-hi">
+          What do you want to do?
+        </h2>
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              href: "/admin/designs/bulk",
+              title: "Add new designs",
+              body: "Upload the folder of design photos.",
+            },
+            {
+              href: "/admin/models",
+              title: "Add a model",
+              body: "A new phone, laptop, camera or lens.",
+            },
+            {
+              href: "/admin/pricing",
+              title: "Change prices",
+              body: "One price changes every model in its group.",
+            },
+            {
+              href: "/admin/orders",
+              title:
+                orderStats.unfulfilled > 0
+                  ? `Send ${orderStats.unfulfilled} order${orderStats.unfulfilled === 1 ? "" : "s"}`
+                  : "See orders",
+              body: "Mark them shipped when they leave.",
+            },
+          ].map((a) => (
+            <li key={a.href}>
+              <Link
+                href={a.href}
+                className="group flex h-full flex-col rounded-[14px] border border-hairline bg-surface-1 p-5 transition-colors hover:border-accent"
+              >
+                <span className="flex items-center justify-between text-[15px] font-bold text-text-hi">
+                  {a.title}
+                  <span aria-hidden className="text-accent transition-transform group-hover:translate-x-0.5">
+                    →
+                  </span>
+                </span>
+                <span className="mt-1 text-[13px] text-text-mid">{a.body}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {/* counts */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
-          label="Products"
+          label="Materials"
           value={String(stats.products)}
           sub={
             stats.draftProducts > 0

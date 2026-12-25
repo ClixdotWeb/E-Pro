@@ -220,6 +220,8 @@ export function ProductTable({
                 </div>
 
                 <div className="hidden w-[180px] shrink-0 flex-wrap gap-2 sm:flex">
+                  {p.status === "ARCHIVED" && <Pill tone="neutral">Hidden</Pill>}
+                  {p.status === "DRAFT" && <Pill tone="warning">Draft</Pill>}
                   {p.missingImages && <Pill tone="warning">No photo</Pill>}
                   {p.suspiciousPrices.length > 0 && (
                     <Pill tone="danger">Odd price</Pill>
