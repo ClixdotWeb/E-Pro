@@ -67,6 +67,9 @@ export default async function AdminModelsPage({
 
       {chosen && (
         <ModelManager
+          // A fresh form per device: a laptop starts with Top, Inside and
+          // Bottom ticked, which a phone form carried over would not.
+          key={chosen.slug}
           category={chosen.slug}
           categoryName={chosen.name}
           rows={rows}

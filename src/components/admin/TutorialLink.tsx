@@ -16,11 +16,11 @@ import { usePathname } from "next/navigation";
 const TOPIC_BY_SCREEN: Record<string, { id: string; label: string }> = {
   orders: { id: "orders", label: "orders" },
   customers: { id: "customers", label: "customers" },
-  categories: { id: "categories", label: "categories" },
-  models: { id: "devices", label: "models" },
+  categories: { id: "categories", label: "devices" },
+  models: { id: "devices", label: "brands and models" },
   designs: { id: "designs", label: "designs" },
-  products: { id: "products", label: "products" },
-  pricing: { id: "pricing", label: "pricing" },
+  products: { id: "products", label: "materials" },
+  pricing: { id: "pricing", label: "prices" },
   stock: { id: "stock", label: "stock" },
   faq: { id: "faq", label: "FAQ" },
   reviews: { id: "reviews", label: "reviews" },
@@ -29,10 +29,14 @@ const TOPIC_BY_SCREEN: Record<string, { id: string; label: string }> = {
 };
 
 export function TutorialLink() {
-  const screen = usePathname().split("/")[2] ?? "";
+  const parts = usePathname().split("/");
+  const screen = parts[2] ?? "";
   if (screen === "tutorial") return null;
 
-  const topic = TOPIC_BY_SCREEN[screen] ?? { id: "overview", label: "overview" };
+  const topic =
+    screen === "designs" && parts[3] === "bulk"
+      ? { id: "bulk", label: "bulk upload" }
+      : (TOPIC_BY_SCREEN[screen] ?? { id: "overview", label: "overview" });
 
   return (
     <Link

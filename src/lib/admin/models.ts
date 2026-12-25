@@ -46,7 +46,13 @@ export async function productsForCategory(category: string) {
   return db.product.findMany({
     where: {
       status: { not: "ARCHIVED" },
-      variants: { some: { deviceModel: { category: { slug: category } } } },
+      OR: [
+        { variants: { some: { deviceModel: { category: { slug: category } } } } },
+        // A material whose models were all deleted still belongs to its
+        // device by name ("laptop-skins-printed-skin"), so the first new
+        // model can be priced in it again.
+        { variants: { none: {} }, slug: { startsWith: `${category}-` } },
+      ],
     },
     orderBy: { title: "asc" },
     select: { id: true, title: true, finish: true, status: true },

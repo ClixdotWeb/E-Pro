@@ -258,7 +258,7 @@ export function ModelManager({
                   list="model-brands"
                   value={brand}
                   onChange={(e) => setBrand(e.target.value)}
-                  placeholder="Samsung"
+                  placeholder={isLaptop ? "Apple" : "Samsung"}
                   autoComplete="off"
                   className="h-11 w-full rounded-[8px] border border-hairline bg-surface-2 px-3.5 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
                 />
@@ -283,7 +283,7 @@ export function ModelManager({
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && brand.trim() && name.trim()) add();
                   }}
-                  placeholder="Galaxy S26 Ultra"
+                  placeholder={isLaptop ? "MacBook Air 13 (M3)" : "Galaxy S26 Ultra"}
                   autoComplete="off"
                   className="h-11 w-full rounded-[8px] border border-hairline bg-surface-2 px-3.5 text-[14px] text-text-hi placeholder:text-text-low focus:border-accent focus:outline-none"
                 />
