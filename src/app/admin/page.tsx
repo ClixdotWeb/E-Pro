@@ -75,8 +75,6 @@ export default async function AdminOverviewPage() {
     getOrders(5),
   ]);
 
-  const noPhoto = products.filter((p) => p.missingImages);
-  const noCategory = products.filter((p) => !p.category);
   const oddPrices = products.filter((p) => p.suspiciousPrices.length > 0);
   const soldOut = stats.realOptions - stats.inStock;
 
@@ -87,7 +85,7 @@ export default async function AdminOverviewPage() {
       count: stats.draftVariants,
       title: "models are waiting on a price",
       body: "They are not in the shop until one is set. One number per product prices every model under it.",
-      href: "/admin/pricing",
+      href: "/admin/shop",
       tone: "danger" as const,
     },
     {
@@ -96,20 +94,6 @@ export default async function AdminOverviewPage() {
       body: "Imported exactly as they are in Shopify. Someone could order one of these for almost nothing.",
       href: "/admin/products?filter=odd-price",
       tone: "danger" as const,
-    },
-    {
-      count: noPhoto.length,
-      title: "products have no photo",
-      body: "They show a colour swatch instead. A photo is the single biggest thing that makes one sell.",
-      href: "/admin/products?filter=no-photo",
-      tone: "warning" as const,
-    },
-    {
-      count: noCategory.length,
-      title: "products have no category",
-      body: "They do not appear under any category, so customers browsing cannot find them.",
-      href: "/admin/products?filter=no-category",
-      tone: "warning" as const,
     },
   ].filter((j) => j.count > 0);
 
@@ -127,22 +111,17 @@ export default async function AdminOverviewPage() {
         <h2 className="mb-3 text-[15px] font-bold tracking-tight text-text-hi">
           What do you want to do?
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid gap-3 sm:grid-cols-3">
           {[
             {
-              href: "/admin/designs/bulk",
-              title: "Add new designs",
-              body: "Upload the folder of design photos.",
+              href: "/admin/shop",
+              title: "Add a design",
+              body: "My Shop → pick a category → collection → + Add design.",
             },
             {
-              href: "/admin/models",
-              title: "Add a model",
-              body: "A new phone, laptop, camera or lens.",
-            },
-            {
-              href: "/admin/pricing",
-              title: "Change prices",
-              body: "One price changes every model in its group.",
+              href: "/admin/shop",
+              title: "Add a model or change a price",
+              body: "My Shop → pick a category → Brands & models or Prices.",
             },
             {
               href: "/admin/orders",
@@ -153,7 +132,7 @@ export default async function AdminOverviewPage() {
               body: "Mark them shipped when they leave.",
             },
           ].map((a) => (
-            <li key={a.href}>
+            <li key={a.title}>
               <Link
                 href={a.href}
                 className="group flex h-full flex-col rounded-[14px] border border-hairline bg-surface-1 p-5 transition-colors hover:border-accent"

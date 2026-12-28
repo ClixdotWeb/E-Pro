@@ -15,6 +15,7 @@ import { usePathname } from "next/navigation";
  */
 const TOPIC_BY_SCREEN: Record<string, { id: string; label: string }> = {
   orders: { id: "orders", label: "orders" },
+  shop: { id: "basics", label: "your shop" },
   customers: { id: "customers", label: "customers" },
   categories: { id: "categories", label: "devices" },
   models: { id: "devices", label: "brands and models" },

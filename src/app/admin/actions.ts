@@ -954,6 +954,20 @@ export async function createDeviceModel(input: NewModelInput): Promise<ActionRes
 /** What a category sells now, for the "one price per material" form. */
 export async function getCategoryProducts(category: string) {
   await assertCanWrite();
+  const sold = await productsForCategory(category);
+  if (sold.length) return sold;
+  // A category nobody has priced yet (Tablet, Drone...) had nothing to
+  // type a price into, so its first model could not be sold. Give it
+  // the plain printed skin every category starts with.
+  const c = await db.deviceCategory.findUnique({ where: { slug: category }, select: { name: true } });
+  if (!c || category === UNCATEGORISED) return sold;
+  const slug = `${category}-skins-printed-skin`;
+  const existing = await db.product.findUnique({ where: { slug }, select: { status: true } });
+  if (existing?.status === "ARCHIVED") return sold;
+  if (!existing)
+    await db.product.create({
+      data: { slug, title: `${c.name} Skins - Printed Skin`, finish: "printed-skin", status: "ACTIVE" },
+    });
   return productsForCategory(category);
 }
 
@@ -1571,4 +1585,240 @@ export async function deleteDesignMedia(id: string): Promise<ActionResult> {
   revalidateCatalog();
   safeRevalidate("/admin/designs");
   return { ok: true, message: "Photo removed." };
+}
+
+/* ================= My Shop (folders) ================= */
+
+/**
+ * The writes behind "My Shop", where the dashboard is laid out like
+ * the shop: category -> collection -> design. Each takes the device
+ * the admin is standing in, so "add a design" means "add it here".
+ */
+
+async function allDeviceSlugs() {
+  return (
+    await db.deviceCategory.findMany({
+      where: { slug: { not: UNCATEGORISED } },
+      select: { slug: true },
+    })
+  ).map((c) => c.slug);
+}
+
+/** Offer a collection on this device - an existing one by name, or a new one. */
+export async function shopAddCollection(
+  device: string,
+  name: string,
+): Promise<ActionResult> {
+  await assertCanWrite();
+  const clean = name.trim();
+  if (!clean) return { ok: false, message: "Type a name for the collection." };
+  const slug = slugify(clean);
+  if (!slug) return { ok: false, message: "Use letters or numbers in the name." };
+  if (!(await db.deviceCategory.findUnique({ where: { slug: device } })))
+    return { ok: false, message: "That category is gone." };
+
+  try {
+    const existing = await db.designCategory.findUnique({ where: { slug } });
+    if (existing) {
+      if (existing.deviceSlugs.length && !existing.deviceSlugs.includes(device)) {
+        await db.designCategory.update({
+          where: { slug },
+          data: { deviceSlugs: [...existing.deviceSlugs, device] },
+        });
+      }
+      revalidateCatalog();
+      return { ok: true, message: `${existing.name} added here.`, slug };
+    }
+    if ((await reservedCollectionSlugs()).has(slug))
+      return {
+        ok: false,
+        message: `"${clean}" is already used as a category or material name. Pick another name.`,
+      };
+    const last = await db.designCategory.findFirst({
+      orderBy: { position: "desc" },
+      select: { position: true },
+    });
+    await db.designCategory.create({
+      data: { slug, name: clean, deviceSlugs: [device], position: (last?.position ?? -1) + 1 },
+    });
+    revalidateCatalog();
+    return { ok: true, message: `${clean} added.`, slug };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not add it." };
+  }
+}
+
+/** Take a collection off this device. Only when it has no designs here. */
+export async function shopRemoveCollection(
+  device: string,
+  slug: string,
+): Promise<ActionResult> {
+  await assertCanWrite();
+  try {
+    const c = await db.designCategory.findUnique({ where: { slug } });
+    if (!c) return { ok: false, message: "Already gone." };
+    const here = await db.design.count({ where: { categorySlug: slug, ...soldForDevice(device) } });
+    if (here > 0)
+      return {
+        ok: false,
+        message: `${c.name} still has ${here} design${here === 1 ? "" : "s"} here. Delete them first.`,
+      };
+    const list = (c.deviceSlugs.length ? c.deviceSlugs : await allDeviceSlugs()).filter(
+      (s) => s !== device,
+    );
+    const anywhere = await db.design.count({ where: { categorySlug: slug } });
+    if (list.length === 0 && anywhere === 0) {
+      await db.designCategory.delete({ where: { slug } });
+    } else {
+      // An empty list would mean "everywhere", so it always keeps one.
+      await db.designCategory.update({ where: { slug }, data: { deviceSlugs: list.length ? list : [UNCATEGORISED] } });
+    }
+    revalidateCatalog();
+    return { ok: true, message: `${c.name} removed from here.` };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not remove it." };
+  }
+}
+
+function soldForDevice(device: string) {
+  return {
+    OR: [{ deviceSlugs: { isEmpty: true } }, { deviceSlugs: { has: device } }],
+  };
+}
+
+/** Put this design's photo for this device, replacing the old one. */
+async function setDevicePhoto(designId: string, device: string, url: string) {
+  await db.mediaAsset.deleteMany({
+    where: { designId, deviceSlug: device, role: { not: "CUT_LAYOUT" } },
+  });
+  await db.mediaAsset.create({
+    data: { designId, url, role: "MOCKUP", deviceSlug: device, position: 0 },
+  });
+}
+
+/**
+ * Add a design to a collection, on this device.
+ *
+ * The same design is often sold on several devices (Black Carbon
+ * Fiber on a lens and on a camera), so a name that is already in the
+ * collection gets this device and this photo added to it rather than
+ * becoming a second design.
+ */
+export async function shopAddDesign(input: {
+  device: string;
+  collection: string;
+  name: string;
+  photoUrl: string;
+}): Promise<ActionResult> {
+  await assertCanWrite();
+  const name = input.name.trim();
+  if (!name) return { ok: false, message: "Type the design's name." };
+  if (!input.photoUrl || !isOwnUpload(input.photoUrl))
+    return { ok: false, message: "Add a photo of the design." };
+  const kind = await db.designCategory.findUnique({ where: { slug: input.collection } });
+  if (!kind) return { ok: false, message: "That collection is gone." };
+  if (!(await db.deviceCategory.findUnique({ where: { slug: input.device } })))
+    return { ok: false, message: "That category is gone." };
+
+  try {
+    const slug = slugify(name) || `design-${Date.now()}`;
+    const same = await db.design.findUnique({ where: { slug } });
+    if (same && same.categorySlug !== input.collection)
+      return { ok: false, message: `There is already a design called ${name} in another collection. Use a different name.` };
+
+    if (same) {
+      if (same.deviceSlugs.length && !same.deviceSlugs.includes(input.device))
+        await db.design.update({
+          where: { id: same.id },
+          data: { deviceSlugs: [...same.deviceSlugs, input.device] },
+        });
+      await setDevicePhoto(same.id, input.device, input.photoUrl);
+      revalidateCatalog();
+      return { ok: true, message: `${same.name} is now on this device too.` };
+    }
+
+    const last = await db.design.findFirst({
+      where: { categorySlug: input.collection },
+      orderBy: { position: "desc" },
+      select: { position: true },
+    });
+    const d = await db.design.create({
+      data: {
+        slug,
+        name,
+        categorySlug: input.collection,
+        deviceSlugs: [input.device],
+        imageUrl: input.photoUrl,
+        active: true,
+        position: (last?.position ?? -1) + 1,
+      },
+      select: { id: true },
+    });
+    await setDevicePhoto(d.id, input.device, input.photoUrl);
+    revalidateCatalog();
+    return { ok: true, message: `${name} added. It is on the shop now.` };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not add it." };
+  }
+}
+
+export async function shopSetDesignPhoto(
+  designId: string,
+  device: string,
+  photoUrl: string,
+): Promise<ActionResult> {
+  await assertCanWrite();
+  if (!isOwnUpload(photoUrl)) return { ok: false, message: "That photo is not one of this shop's uploads." };
+  try {
+    await setDevicePhoto(designId, device, photoUrl);
+    revalidateCatalog();
+    return { ok: true, message: "Photo changed." };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not change the photo." };
+  }
+}
+
+export async function shopRenameDesign(id: string, name: string): Promise<ActionResult> {
+  await assertCanWrite();
+  const clean = name.trim();
+  if (!clean) return { ok: false, message: "A design needs a name." };
+  try {
+    await db.design.update({ where: { id }, data: { name: clean } });
+    revalidateCatalog();
+    return { ok: true, message: "Name saved." };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not rename it." };
+  }
+}
+
+/**
+ * Delete a design from this device. If it is also sold on other
+ * devices it stays there; only when this was its last device is the
+ * design itself deleted.
+ */
+export async function shopRemoveDesign(id: string, device: string): Promise<ActionResult> {
+  await assertCanWrite();
+  try {
+    const d = await db.design.findUnique({
+      where: { id },
+      select: { name: true, deviceSlugs: true, category: { select: { deviceSlugs: true } } },
+    });
+    if (!d) return { ok: false, message: "Already gone." };
+    const on = d.deviceSlugs.length
+      ? d.deviceSlugs
+      : d.category.deviceSlugs.length
+        ? d.category.deviceSlugs
+        : await allDeviceSlugs();
+    const rest = on.filter((s) => s !== device && s !== UNCATEGORISED);
+    if (rest.length === 0) {
+      await db.design.delete({ where: { id } });
+    } else {
+      await db.design.update({ where: { id }, data: { deviceSlugs: rest } });
+      await db.mediaAsset.deleteMany({ where: { designId: id, deviceSlug: device } });
+    }
+    revalidateCatalog();
+    return { ok: true, message: `${d.name} deleted from here.` };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not delete it." };
+  }
 }

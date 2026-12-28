@@ -33,6 +33,18 @@ const NAV: { href: string; label: string; hint?: string; icon: React.ReactNode }
     ),
   },
   {
+    href: "/admin/shop",
+    label: "My Shop",
+    hint: "Categories, designs, models, prices",
+    icon: (
+      <>
+        <path d="M4 9.5L5.5 4h13L20 9.5" />
+        <path d="M4 9.5h16v1a3 3 0 0 1-5.33 1.9A3 3 0 0 1 12 13.5a3 3 0 0 1-2.67-1.1A3 3 0 0 1 4 10.5z" />
+        <path d="M5.5 13v7h13v-7M10 20v-4h4v4" />
+      </>
+    ),
+  },
+  {
     href: "/admin/products",
     label: "Materials",
     hint: "Printed, Korean, Imported…",
@@ -174,15 +186,15 @@ const GROUPS: { title: string; hrefs: string[] }[] = [
     hrefs: ["/admin", "/admin/orders", "/admin/customers"],
   },
   {
-    // The four screens the shop owner actually uses, in the order the
-    // shop is built: device -> its models -> designs -> what they cost.
+    // One place for everything on the shelves, laid out like the shop
+    // itself: category -> collection -> design, with models and prices
+    // inside each category.
     title: "Your shop",
-    hrefs: ["/admin/categories", "/admin/models", "/admin/designs", "/admin/pricing"],
+    hrefs: ["/admin/shop"],
   },
   {
     title: "More",
     hrefs: [
-      "/admin/products",
       "/admin/stock",
       "/admin/discounts",
       "/admin/faq",

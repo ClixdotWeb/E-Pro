@@ -13,7 +13,7 @@ export default async function BulkDesignsPage() {
       <PageHeader
         title="Bulk upload designs"
         description="Add many designs at once from a folder. Re-adding a design with the same name replaces its photos."
-        back={{ label: "Designs", href: "/admin/designs" }}
+        back={{ label: "My Shop", href: "/admin/shop" }}
       />
       <BulkDesignUpload
         collections={collections.map((c) => ({ slug: c.slug, name: c.name, deviceSlugs: c.deviceSlugs }))}
