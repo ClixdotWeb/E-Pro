@@ -1,5 +1,5 @@
 {
- "duration": 610.15,
+ "duration": 606.93,
  "thumbs": {
   "every": 5,
   "cols": 10,
@@ -13,11 +13,11 @@
    "blurb": "What the dashboard is, and how to find your way around it.",
    "learn": [
     "How the menu is grouped",
-    "The hints under each name",
+    "My Shop holds everything you sell",
     "Help on every screen"
    ],
    "start": 0,
-   "end": 46.82,
+   "end": 39.33,
    "cues": [
     {
      "s": 0,
@@ -25,53 +25,43 @@
      "text": "Welcome to your Epro dashboard."
     },
     {
-     "s": 9.62,
-     "e": 12.74,
+     "s": 9.63,
+     "e": 12.75,
      "text": "This video shows every screen, and what each one is for."
     },
     {
-     "s": 13.19,
-     "e": 15.33,
+     "s": 13.21,
+     "e": 15.34,
      "text": "The menu on the left is in four groups."
     },
     {
-     "s": 15.79,
+     "s": 15.8,
      "e": 18.25,
      "text": "Selling is for your orders and your customers."
     },
     {
-     "s": 18.71,
-     "e": 22.84,
-     "text": "Your shop is where you add devices, models, designs and prices."
+     "s": 18.7,
+     "e": 22.44,
+     "text": "Your shop has one place, My Shop. Everything you sell is in there."
     },
     {
-     "s": 23.31,
-     "e": 27.17,
-     "text": "Under each name is a small hint, so you always know what is inside."
-    },
-    {
-     "s": 27.62,
-     "e": 31.72,
+     "s": 22.89,
+     "e": 26.98,
      "text": "More has the things you need less often, like stock, questions and settings."
     },
     {
-     "s": 32.17,
-     "e": 34.18,
+     "s": 27.44,
+     "e": 29.44,
      "text": "And Help brings you back to this video."
     },
     {
-     "s": 34.63,
-     "e": 39.24,
+     "s": 29.9,
+     "e": 34.51,
      "text": "On every screen, Watch how this works opens the part of this video for that screen."
     },
     {
-     "s": 39.72,
-     "e": 41.98,
-     "text": "This button switches between dark and light."
-    },
-    {
-     "s": 42.44,
-     "e": 45.45,
+     "s": 34.97,
+     "e": 37.98,
      "text": "And View the shop shows you exactly what your customers see."
     }
    ]
@@ -79,59 +69,54 @@
   {
    "id": "basics",
    "title": "How your shop is built",
-   "href": "/admin/designs",
-   "blurb": "The one idea that makes everything else easy: device, skin type, design, model.",
+   "href": "/admin/shop",
+   "blurb": "My Shop is laid out exactly like your shop: category, collection, design.",
    "learn": [
-    "The four steps a customer takes",
-    "Why a design is added only once",
-    "Where prices come from"
+    "Category, collection, design",
+    "Brands, models and prices",
+    "Why a design is added only once"
    ],
-   "start": 46.82,
-   "end": 85.69,
+   "start": 39.33,
+   "end": 80.28,
    "cues": [
     {
-     "s": 46.82,
-     "e": 49.77,
+     "s": 39.33,
+     "e": 42.28,
      "text": "Before we start, one idea makes everything easy."
     },
     {
-     "s": 56.96,
-     "e": 59.24,
-     "text": "A customer buys a skin in four steps."
+     "s": 48.88,
+     "e": 52.72,
+     "text": "My Shop is laid out exactly like your shop, with the same photos."
     },
     {
-     "s": 59.7,
-     "e": 62.49,
-     "text": "First, they pick a device, like Lens or Phone."
+     "s": 53.18,
+     "e": 56.53,
+     "text": "First come the categories, like Lens, Camera or Phone."
     },
     {
-     "s": 62.94,
-     "e": 65.97,
-     "text": "Then a skin type, like Texture or Printed Designs."
+     "s": 56.98,
+     "e": 61.08,
+     "text": "Inside a category are its collections, like Solid Pattern or Texture."
     },
     {
-     "s": 66.42,
-     "e": 68.54,
-     "text": "Then a design, like Black Honeycomb."
+     "s": 61.53,
+     "e": 65.42,
+     "text": "And inside a collection are its designs, like Black Carbon Fiber."
     },
     {
-     "s": 69.0,
-     "e": 71.24,
-     "text": "And last, their exact brand and model."
+     "s": 65.87,
+     "e": 69.71,
+     "text": "Each category also has its brands and models, and its prices."
     },
     {
-     "s": 71.7,
-     "e": 75.03,
-     "text": "The price comes from the Prices page, never from the design."
+     "s": 70.17,
+     "e": 74.65,
+     "text": "You add a design only once, and it sells on every model of that category."
     },
     {
-     "s": 75.49,
-     "e": 80.07,
-     "text": "So you add a design only once, and it sells on every model of that device."
-    },
-    {
-     "s": 80.53,
-     "e": 84.33,
+     "s": 75.12,
+     "e": 78.92,
      "text": "And when you add a new model, every design is ready for it straight away."
     }
    ]
@@ -142,56 +127,46 @@
    "href": "/admin",
    "blurb": "Your starting point each day: the main jobs, the numbers, and what needs fixing.",
    "learn": [
-    "The four quick buttons",
-    "Read the four numbers",
+    "The quick buttons",
+    "Read the numbers",
     "Use the Needs your attention list"
    ],
-   "start": 85.69,
-   "end": 127.82,
+   "start": 80.28,
+   "end": 116.44,
    "cues": [
     {
-     "s": 85.69,
-     "e": 87.97,
+     "s": 80.28,
+     "e": 82.56,
      "text": "The Overview is the first page you see."
     },
     {
-     "s": 95.27,
-     "e": 97.7,
-     "text": "At the top are the four jobs you do most."
+     "s": 89.78,
+     "e": 91.89,
+     "text": "At the top are the jobs you do most."
     },
     {
-     "s": 98.17,
-     "e": 101.56,
-     "text": "Add new designs, to upload a folder of design photos."
+     "s": 92.35,
+     "e": 96.89,
+     "text": "Add a design, and Add a model or change a price, both take you to My Shop."
     },
     {
-     "s": 102.02,
-     "e": 105.5,
-     "text": "Add a model, when a new phone, laptop or lens comes out."
+     "s": 97.34,
+     "e": 100.37,
+     "text": "And Send orders tells you how many orders are waiting."
     },
     {
-     "s": 105.95,
-     "e": 109.39,
-     "text": "Change prices, to change a whole group of models at once."
+     "s": 100.83,
+     "e": 105.99,
+     "text": "Below are the numbers: models for sale, orders today, and things that need attention."
     },
     {
-     "s": 109.85,
-     "e": 113.12,
-     "text": "And Send orders, which tells you how many orders are waiting."
+     "s": 106.44,
+     "e": 112.27,
+     "text": "This number shows if anything needs fixing. When it does, a list with a Fix button appears below."
     },
     {
-     "s": 113.57,
-     "e": 119.65,
-     "text": "Below are four numbers: materials, models for sale, orders today, and things that need attention."
-    },
-    {
-     "s": 120.1,
-     "e": 123.65,
-     "text": "If something needs fixing, it is listed here, with a Fix button."
-    },
-    {
-     "s": 124.1,
-     "e": 126.45,
+     "s": 112.73,
+     "e": 115.07,
      "text": "And at the bottom are your latest orders."
     }
    ]
@@ -207,77 +182,77 @@
     "Move an order on, step by step",
     "Add the courier and tracking"
    ],
-   "start": 127.82,
-   "end": 192.47,
+   "start": 116.44,
+   "end": 181.65,
    "cues": [
     {
-     "s": 127.82,
-     "e": 130.18,
+     "s": 116.44,
+     "e": 118.8,
      "text": "Orders is where you send out what people buy."
     },
     {
-     "s": 137.4,
-     "e": 140.83,
+     "s": 125.9,
+     "e": 129.34,
      "text": "The line at the top tells you how many are still to cut and send."
     },
     {
-     "s": 141.3,
-     "e": 144.35,
+     "s": 129.79,
+     "e": 132.84,
      "text": "Each order shows the customer, the status and the total."
     },
     {
-     "s": 144.81,
-     "e": 146.31,
+     "s": 133.34,
+     "e": 134.84,
      "text": "Click an order to open it."
     },
     {
-     "s": 154.26,
-     "e": 158.51,
+     "s": 142.83,
+     "e": 147.07,
      "text": "What to cut and pack lists each skin: the model, the material and the design."
     },
     {
-     "s": 158.96,
-     "e": 161.95,
+     "s": 147.52,
+     "e": 150.51,
      "text": "Ship to is the address. Payment shows if it is paid."
     },
     {
-     "s": 162.4,
-     "e": 166.95,
+     "s": 150.97,
+     "e": 155.52,
      "text": "An order moves in simple steps. The green button always shows the next step."
     },
     {
-     "s": 167.4,
-     "e": 169.57,
+     "s": 155.99,
+     "e": 158.17,
      "text": "When you begin cutting, press Start cutting."
     },
     {
-     "s": 170.03,
-     "e": 172.33,
+     "s": 159.17,
+     "e": 161.48,
      "text": "When the parcel leaves, press Mark as shipped."
     },
     {
-     "s": 172.8,
-     "e": 174.87,
+     "s": 161.93,
+     "e": 163.99,
      "text": "Type the courier and the tracking number."
     },
     {
-     "s": 177.19,
-     "e": 180.54,
+     "s": 166.37,
+     "e": 169.72,
      "text": "Then press Ship it. The customer can now follow the parcel."
     },
     {
-     "s": 181.0,
-     "e": 184.58,
+     "s": 170.17,
+     "e": 173.76,
      "text": "When it arrives, press Mark as delivered. That is the last step."
     },
     {
-     "s": 185.03,
-     "e": 188.0,
+     "s": 174.22,
+     "e": 177.18,
      "text": "Every step is written in History, with the date and time."
     },
     {
-     "s": 188.46,
-     "e": 191.1,
+     "s": 177.64,
+     "e": 180.28,
      "text": "And if a customer cancels, use Cancel order."
     }
    ]
@@ -292,250 +267,193 @@
     "Give a staff member access",
     "Take access away"
    ],
-   "start": 192.47,
-   "end": 216.4,
+   "start": 181.65,
+   "end": 205.64,
    "cues": [
     {
-     "s": 192.47,
-     "e": 195.77,
+     "s": 181.65,
+     "e": 184.96,
      "text": "Customers lists everyone who has ordered or made an account."
     },
     {
-     "s": 201.98,
-     "e": 204.09,
+     "s": 191.21,
+     "e": 193.33,
      "text": "Search by name, email or phone."
     },
     {
-     "s": 204.54,
-     "e": 206.55,
+     "s": 193.78,
+     "e": 195.78,
      "text": "Dashboard access is for your staff."
     },
     {
-     "s": 207.01,
-     "e": 212.49,
+     "s": 196.23,
+     "e": 201.72,
      "text": "Choose Staff or Admin to let someone use this dashboard. Choose No access to take it away."
     },
     {
-     "s": 212.95,
-     "e": 215.04,
+     "s": 202.17,
+     "e": 204.27,
      "text": "Only give access to people you trust."
     }
    ]
   },
   {
-   "id": "categories",
-   "title": "Devices",
-   "href": "/admin/categories",
-   "blurb": "The device tiles on your homepage: Phone, Laptop, Camera and the rest.",
+   "id": "shop",
+   "title": "My Shop",
+   "href": "/admin/shop",
+   "blurb": "Your categories, and how to add a new one.",
    "learn": [
-    "Add a new kind of device",
-    "Change the homepage order",
-    "Edit the tile, name and sentence"
+    "Read the category tiles",
+    "Add a new category with its photo",
+    "Open a category"
    ],
-   "start": 216.4,
-   "end": 247.78,
+   "start": 205.64,
+   "end": 241.21,
    "cues": [
     {
-     "s": 216.4,
-     "e": 222.1,
-     "text": "Devices are the big tiles on your homepage: Lens, Camera, Phone, Laptop and the rest."
+     "s": 205.64,
+     "e": 209.59,
+     "text": "My Shop starts with your categories, the same tiles as your homepage."
     },
     {
-     "s": 225.92,
-     "e": 229.53,
-     "text": "To sell a new kind of device, type its name here and press Add."
+     "s": 215.33,
+     "e": 219.06,
+     "text": "Each tile shows how many designs and models that category has."
     },
     {
-     "s": 229.99,
-     "e": 234.72,
-     "text": "The Models number shows how many models each device has. Empty means none yet."
+     "s": 219.51,
+     "e": 222.39,
+     "text": "To sell a new kind of device, press Add category."
     },
     {
-     "s": 235.17,
-     "e": 237.9,
-     "text": "Use the arrows to change the order on the homepage."
+     "s": 222.85,
+     "e": 223.9,
+     "text": "Type its name."
     },
     {
-     "s": 238.36,
-     "e": 242.34,
-     "text": "The pencil changes the photo, the name and the short sentence under it."
+     "s": 225.35,
+     "e": 228.63,
+     "text": "Choose a photo for the homepage, then press Add category."
     },
     {
-     "s": 242.8,
-     "e": 246.42,
-     "text": "The bin deletes a device. Only delete one that is empty."
+     "s": 229.1,
+     "e": 231.27,
+     "text": "To open a category, click its photo."
     }
    ]
   },
   {
-   "id": "devices",
-   "title": "Brands & models",
-   "href": "/admin/models",
-   "blurb": "Every exact model you cut skins for, and how to add a new one with its prices.",
+   "id": "collections",
+   "title": "Collections",
+   "href": "/admin/shop/lens",
+   "blurb": "Inside a category: its collections, and the three tabs.",
    "learn": [
-    "Find a model",
-    "Add a new model",
-    "Copy prices from the closest model",
-    "Laptops: Top, Inside and Bottom"
+    "The three tabs",
+    "Add a collection with a photo",
+    "Change a collection's photo"
    ],
-   "start": 247.78,
-   "end": 337.23,
+   "start": 241.21,
+   "end": 277.01,
    "cues": [
     {
-     "s": 247.78,
-     "e": 252.11,
-     "text": "Brands and models is the list of every exact model you cut skins for."
+     "s": 241.21,
+     "e": 243.56,
+     "text": "Inside a category there are three tabs."
     },
     {
-     "s": 257.38,
-     "e": 261.09,
-     "text": "Pick a device at the top. The number shows how many models it has."
+     "s": 244.01,
+     "e": 247.45,
+     "text": "Collections and designs, Brands and models, and Prices."
     },
     {
-     "s": 266.95,
-     "e": 268.7,
-     "text": "Search to find a model quickly."
+     "s": 247.91,
+     "e": 250.88,
+     "text": "These are the collections customers see on the Lens page."
     },
     {
-     "s": 269.52,
-     "e": 272.74,
-     "text": "Each row shows how many materials that model is sold in."
+     "s": 251.33,
+     "e": 253.36,
+     "text": "To add one, press Add collection."
     },
     {
-     "s": 273.2,
-     "e": 276.46,
-     "text": "Switch off hides a model from the shop, without deleting it."
+     "s": 253.82,
+     "e": 254.91,
+     "text": "Choose its photo."
     },
     {
-     "s": 276.92,
-     "e": 278.58,
-     "text": "To add a new model, press Add."
+     "s": 255.38,
+     "e": 259.9,
+     "text": "Then pick a collection you already have, or type a new name, and press Add collection."
     },
     {
-     "s": 280.5,
-     "e": 283.48,
-     "text": "Type the brand. If the brand is new, just type it."
+     "s": 260.36,
+     "e": 263.09,
+     "text": "Change photo puts a new picture on a collection."
     },
     {
-     "s": 283.93,
-     "e": 285.13,
-     "text": "Then the model name."
+     "s": 263.54,
+     "e": 266.15,
+     "text": "And Remove shows only on an empty collection."
     },
     {
-     "s": 286.88,
-     "e": 290.64,
-     "text": "Now the price. The easy way is Copy from the closest model."
-    },
-    {
-     "s": 291.1,
-     "e": 296.92,
-     "text": "For iPhone 17, pick iPhone 16. It gets the same price in every material."
-    },
-    {
-     "s": 297.38,
-     "e": 299.34,
-     "text": "Press Add model, and that is all."
-    },
-    {
-     "s": 300.97,
-     "e": 306.03,
-     "text": "You do not add designs to it. Every phone design now shows for iPhone 17."
-    },
-    {
-     "s": 306.48,
-     "e": 309.3,
-     "text": "Laptops are a little different. They have three parts."
-    },
-    {
-     "s": 318.25,
-     "e": 322.85,
-     "text": "Top is the lid. Inside is the keyboard area. Bottom is the underside."
-    },
-    {
-     "s": 323.32,
-     "e": 325.92,
-     "text": "Untick a part if that laptop does not have it."
-    },
-    {
-     "s": 326.38,
-     "e": 330.43,
-     "text": "Choose Type one price per material, and give each part its own price."
-    },
-    {
-     "s": 330.89,
-     "e": 335.87,
-     "text": "If you do not know the price yet, choose Not yet, and add it later on the Prices page."
+     "s": 266.61,
+     "e": 268.61,
+     "text": "Click a collection to see its designs."
     }
    ]
   },
   {
    "id": "designs",
    "title": "Designs",
-   "href": "/admin/designs",
-   "blurb": "The design photos customers choose from, grouped by skin type.",
+   "href": "/admin/shop/lens/solid-pattern",
+   "blurb": "The designs in a collection, and how to add one in two steps.",
    "learn": [
-    "Read the skin type tiles",
-    "Add one design in four steps",
-    "Hide or show a design",
-    "Make a new skin type"
+    "Add a design: photo and name",
+    "Edit a photo or name",
+    "Hide or show a design"
    ],
-   "start": 337.23,
-   "end": 382.56,
+   "start": 277.01,
+   "end": 312.25,
    "cues": [
     {
-     "s": 337.23,
-     "e": 339.68,
-     "text": "Designs are the photos customers choose from."
+     "s": 277.01,
+     "e": 280.02,
+     "text": "Here are the designs in Solid Pattern, for lenses."
     },
     {
-     "s": 346.83,
-     "e": 351.33,
-     "text": "They are grouped by skin type. Each tile shows how many designs are on the shop."
+     "s": 280.47,
+     "e": 282.31,
+     "text": "To add one, press Add design."
     },
     {
-     "s": 351.8,
-     "e": 356.66,
-     "text": "A skin type with no designs stays hidden from the shop until you add its first one."
+     "s": 282.76,
+     "e": 285.62,
+     "text": "Step one: choose the photo of the design on a lens."
     },
     {
-     "s": 357.11,
-     "e": 359.42,
-     "text": "To add one design, press Add a design."
+     "s": 286.07,
+     "e": 290.02,
+     "text": "Step two: the name fills in from the photo. Change it if you need to."
     },
     {
-     "s": 359.88,
-     "e": 362.91,
-     "text": "Step one: tick the devices this skin is made for."
+     "s": 290.48,
+     "e": 292.59,
+     "text": "Press Add to the shop, and it is live."
     },
     {
-     "s": 363.36,
-     "e": 365.11,
-     "text": "Step two: pick its skin type."
+     "s": 300.01,
+     "e": 302.08,
+     "text": "Edit changes the photo or the name."
     },
     {
-     "s": 365.56,
-     "e": 367.2,
-     "text": "Step three: add the photo."
+     "s": 302.54,
+     "e": 306.66,
+     "text": "Hide takes a design off the shop without deleting it. Show brings it back."
     },
     {
-     "s": 367.66,
-     "e": 370.45,
-     "text": "Step four: give it a name, then press Add design."
-    },
-    {
-     "s": 370.9,
-     "e": 373.38,
-     "text": "Every design has Edit, Hide and Delete."
-    },
-    {
-     "s": 373.84,
-     "e": 376.97,
-     "text": "Hide takes it off the shop for now. Show brings it back."
-    },
-    {
-     "s": 377.42,
-     "e": 381.18,
-     "text": "To make a new skin type, type its name here and press Add skin type."
+     "s": 307.11,
+     "e": 310.89,
+     "text": "If a design is on other devices too, it says so under its name."
     }
    ]
   },
@@ -549,134 +467,184 @@
     "Check first, then add",
     "Photos for a device"
    ],
-   "start": 382.56,
-   "end": 419.92,
+   "start": 312.25,
+   "end": 348.3,
    "cues": [
     {
-     "s": 382.56,
-     "e": 385.37,
-     "text": "To add many designs at once, use Bulk upload."
+     "s": 312.25,
+     "e": 315.33,
+     "text": "For many designs at once, press Upload a whole folder."
     },
     {
-     "s": 393.34,
-     "e": 398.09,
-     "text": "Keep your photos in folders: the skin type, then the design name, then the photos."
+     "s": 321.75,
+     "e": 326.47,
+     "text": "Keep your photos in folders: the collection, then the design name, then the photos."
     },
     {
-     "s": 398.55,
-     "e": 404.52,
+     "s": 326.92,
+     "e": 332.9,
      "text": "If a photo's name has a device in it, like Laptop or Camera, it is shown to buyers of that device."
     },
     {
-     "s": 404.98,
-     "e": 407.16,
+     "s": 333.35,
+     "e": 335.53,
      "text": "Press Choose folder, and pick the folder."
     },
     {
-     "s": 407.63,
-     "e": 410.29,
+     "s": 335.98,
+     "e": 338.65,
      "text": "Then press Check first. Nothing is added yet."
     },
     {
-     "s": 410.75,
-     "e": 414.76,
-     "text": "The list shows every design it found, with its skin type and devices."
+     "s": 339.11,
+     "e": 343.14,
+     "text": "The list shows every design it found, with its collection and devices."
     },
     {
-     "s": 415.22,
-     "e": 418.55,
+     "s": 343.61,
+     "e": 346.93,
      "text": "If it looks right, press Add, and the designs go on the shop."
+    }
+   ]
+  },
+  {
+   "id": "models",
+   "title": "Brands & models",
+   "href": "/admin/shop/phone?tab=models",
+   "blurb": "Every exact model you cut skins for, and how to add a new one with its prices.",
+   "learn": [
+    "Find a model",
+    "Add a new model",
+    "Copy prices from the closest model",
+    "Laptops: Top, Inside and Bottom"
+   ],
+   "start": 348.3,
+   "end": 439.31,
+   "cues": [
+    {
+     "s": 348.3,
+     "e": 351.09,
+     "text": "Every category has its own brands and models."
+    },
+    {
+     "s": 367.31,
+     "e": 369.93,
+     "text": "This is Phone. Search to find a model quickly."
+    },
+    {
+     "s": 370.39,
+     "e": 373.61,
+     "text": "Each row shows how many materials that model is sold in."
+    },
+    {
+     "s": 374.08,
+     "e": 377.34,
+     "text": "Switch off hides a model from the shop, without deleting it."
+    },
+    {
+     "s": 377.79,
+     "e": 379.97,
+     "text": "To add a new model, press Add a model."
+    },
+    {
+     "s": 381.28,
+     "e": 384.26,
+     "text": "Type the brand. If the brand is new, just type it."
+    },
+    {
+     "s": 384.72,
+     "e": 385.92,
+     "text": "Then the model name."
+    },
+    {
+     "s": 387.39,
+     "e": 391.15,
+     "text": "Now the price. The easy way is Copy from the closest model."
+    },
+    {
+     "s": 391.6,
+     "e": 397.42,
+     "text": "For iPhone 17, pick iPhone 16. It gets the same price in every material."
+    },
+    {
+     "s": 397.88,
+     "e": 399.84,
+     "text": "Press Add model, and that is all."
+    },
+    {
+     "s": 401.32,
+     "e": 406.38,
+     "text": "You do not add designs to it. Every phone design now shows for iPhone 17."
+    },
+    {
+     "s": 406.83,
+     "e": 409.65,
+     "text": "Laptops are a little different. They have three parts."
+    },
+    {
+     "s": 417.59,
+     "e": 422.2,
+     "text": "Top is the lid. Inside is the keyboard area. Bottom is the underside."
+    },
+    {
+     "s": 422.65,
+     "e": 428.54,
+     "text": "Untick a part if that laptop does not have it. Customers can buy one part, two, or all three."
+    },
+    {
+     "s": 428.99,
+     "e": 433.04,
+     "text": "Choose Type one price per material, and give each part its own price."
+    },
+    {
+     "s": 433.5,
+     "e": 437.94,
+     "text": "If you do not know the price yet, choose Not yet, and add it later in Prices."
     }
    ]
   },
   {
    "id": "pricing",
    "title": "Prices",
-   "href": "/admin/pricing",
+   "href": "/admin/shop/lens?tab=prices",
    "blurb": "Change prices for many models at once.",
    "learn": [
     "Understand price groups",
     "Change a whole group",
-    "See the models in a group",
-    "Laptop part prices"
+    "See the models in a group"
    ],
-   "start": 419.92,
-   "end": 447.26,
+   "start": 439.31,
+   "end": 473.97,
    "cues": [
     {
-     "s": 419.92,
-     "e": 422.33,
-     "text": "Prices is where you change what things cost."
+     "s": 439.31,
+     "e": 441.95,
+     "text": "Prices is the third tab in every category."
     },
     {
-     "s": 429.43,
-     "e": 430.94,
-     "text": "Pick a device at the top."
-    },
-    {
-     "s": 431.4,
-     "e": 434.56,
+     "s": 458.14,
+     "e": 461.3,
      "text": "Models that cost the same are put together in one group."
     },
     {
-     "s": 435.01,
-     "e": 437.55,
+     "s": 461.75,
+     "e": 464.29,
      "text": "Change the price here, and press Save prices."
     },
     {
-     "s": 438.01,
-     "e": 440.27,
+     "s": 464.75,
+     "e": 467.01,
      "text": "Every model in that group changes together."
     },
     {
-     "s": 440.74,
-     "e": 443.23,
+     "s": 467.46,
+     "e": 469.96,
      "text": "Show models lists which models are in the group."
     },
     {
-     "s": 443.7,
-     "e": 445.89,
+     "s": 470.41,
+     "e": 472.61,
      "text": "To find one model, search for it here."
-    }
-   ]
-  },
-  {
-   "id": "products",
-   "title": "Materials",
-   "href": "/admin/products",
-   "blurb": "Each device in each material, like Printed, Korean or Imported.",
-   "learn": [
-    "What a material is",
-    "Hidden and draft",
-    "When to add one"
-   ],
-   "start": 447.26,
-   "end": 473.46,
-   "cues": [
-    {
-     "s": 447.26,
-     "e": 452.36,
-     "text": "Materials is each device in each material, like Printed, Korean or Imported."
-    },
-    {
-     "s": 456.77,
-     "e": 458.63,
-     "text": "Hidden means it is not on the shop."
-    },
-    {
-     "s": 459.08,
-     "e": 462.56,
-     "text": "These buttons find the ones with no photo or an odd price."
-    },
-    {
-     "s": 463.02,
-     "e": 466.54,
-     "text": "The pencil changes its photo, its models or its prices."
-    },
-    {
-     "s": 466.99,
-     "e": 472.09,
-     "text": "Add a material only when you start selling a new material. Designs are never added here."
     }
    ]
   },
@@ -689,27 +657,27 @@
     "Spot what is out or low",
     "Type counts and save"
    ],
-   "start": 473.46,
-   "end": 493.88,
+   "start": 473.97,
+   "end": 494.35,
    "cues": [
     {
-     "s": 473.46,
-     "e": 475.7,
+     "s": 473.97,
+     "e": 476.21,
      "text": "Stock is how many skins you can still make."
     },
     {
-     "s": 483.01,
-     "e": 485.44,
+     "s": 483.48,
+     "e": 485.92,
      "text": "These show what is out of stock, or running low."
     },
     {
-     "s": 485.89,
-     "e": 489.11,
+     "s": 486.37,
+     "e": 489.59,
      "text": "Pick a material, type the numbers in the list, and press Save."
     },
     {
-     "s": 489.58,
-     "e": 492.52,
+     "s": 490.05,
+     "e": 492.99,
      "text": "This button shows only the ones that need restocking."
     }
    ]
@@ -724,16 +692,16 @@
     "Show it on the homepage",
     "Put the important ones first"
    ],
-   "start": 493.88,
-   "end": 514.01,
+   "start": 494.35,
+   "end": 513.99,
    "cues": [
     {
-     "s": 493.88,
-     "e": 496.82,
+     "s": 494.35,
+     "e": 497.29,
      "text": "FAQ is the questions and answers on your shop."
     },
     {
-     "s": 503.81,
+     "s": 503.8,
      "e": 505.85,
      "text": "Press Add a question to add a new one."
     },
@@ -759,22 +727,22 @@
     "Publish",
     "Delete spam"
    ],
-   "start": 514.01,
-   "end": 529.0,
+   "start": 513.99,
+   "end": 528.99,
    "cues": [
     {
-     "s": 514.01,
-     "e": 517.97,
+     "s": 513.99,
+     "e": 517.96,
      "text": "New reviews wait here. They do not show on the shop until you publish them."
     },
     {
-     "s": 523.45,
-     "e": 525.56,
+     "s": 523.48,
+     "e": 525.59,
      "text": "Read it, then press Publish to show it."
     },
     {
-     "s": 526.03,
-     "e": 527.61,
+     "s": 526.05,
+     "e": 527.63,
      "text": "Use the bin to delete spam."
     }
    ]
@@ -788,27 +756,27 @@
     "The three kinds of code",
     "Turn a code on or off"
    ],
-   "start": 529.0,
-   "end": 552.29,
+   "start": 528.99,
+   "end": 551.11,
    "cues": [
     {
-     "s": 529.0,
-     "e": 531.01,
+     "s": 528.99,
+     "e": 531.0,
      "text": "Discounts are codes that give money off."
     },
     {
-     "s": 539.65,
-     "e": 543.3,
+     "s": 538.46,
+     "e": 542.11,
      "text": "A code can take off a percentage, a fixed amount, or the shipping."
     },
     {
-     "s": 543.76,
-     "e": 545.61,
+     "s": 542.56,
+     "e": 544.42,
      "text": "Turn a code on or off with this switch."
     },
     {
-     "s": 546.06,
-     "e": 550.93,
+     "s": 544.88,
+     "e": 549.74,
      "text": "The box to type a code is not on the checkout yet, so codes cannot be used for now."
     }
    ]
@@ -824,37 +792,37 @@
     "Replace homepage photos",
     "Check the shop is working"
    ],
-   "start": 552.29,
-   "end": 580.26,
+   "start": 551.11,
+   "end": 579.06,
    "cues": [
     {
-     "s": 552.29,
-     "e": 554.31,
+     "s": 551.11,
+     "e": 553.14,
      "text": "Settings holds the shop's own rules."
     },
     {
-     "s": 561.75,
-     "e": 565.86,
+     "s": 560.57,
+     "e": 564.69,
      "text": "Here are the shipping charge, free shipping above an amount, and GST."
     },
     {
-     "s": 566.31,
-     "e": 569.73,
+     "s": 565.14,
+     "e": 568.56,
      "text": "This is your WhatsApp number, email, phone and social links."
     },
     {
-     "s": 570.18,
-     "e": 572.7,
+     "s": 569.02,
+     "e": 571.53,
      "text": "Here you change the homepage video and photos."
     },
     {
-     "s": 573.16,
-     "e": 576.02,
+     "s": 571.99,
+     "e": 574.85,
      "text": "After any change, press Save settings at the bottom."
     },
     {
-     "s": 576.48,
-     "e": 578.87,
+     "s": 575.31,
+     "e": 577.69,
      "text": "And this box tells you if the shop is working."
     }
    ]
@@ -868,32 +836,32 @@
     "What to check each day",
     "Where to find help again"
    ],
-   "start": 580.26,
-   "end": 610.15,
+   "start": 579.06,
+   "end": 606.93,
    "cues": [
     {
-     "s": 580.26,
-     "e": 581.81,
+     "s": 579.06,
+     "e": 580.61,
      "text": "Here is a simple routine."
     },
     {
-     "s": 589.78,
-     "e": 593.62,
+     "s": 588.54,
+     "e": 592.38,
      "text": "Each morning, open the Overview, and send the orders that are waiting."
     },
     {
-     "s": 594.09,
-     "e": 596.67,
-     "text": "Fix anything listed under Needs your attention."
+     "s": 592.84,
+     "e": 595.74,
+     "text": "If anything needs your attention, fix it from the list."
     },
     {
-     "s": 597.13,
-     "e": 603.13,
-     "text": "When you get new designs, use Bulk upload. When a new model comes out, add it under Brands and models."
+     "s": 596.19,
+     "e": 599.86,
+     "text": "When you get new designs, or a new model comes out, open My Shop."
     },
     {
-     "s": 603.58,
-     "e": 607.27,
+     "s": 600.36,
+     "e": 604.05,
      "text": "And whenever you forget something, come back to this video. Thank you."
     }
    ]

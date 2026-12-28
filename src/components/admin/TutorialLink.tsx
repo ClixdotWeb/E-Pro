@@ -15,19 +15,20 @@ import { usePathname } from "next/navigation";
  */
 const TOPIC_BY_SCREEN: Record<string, { id: string; label: string }> = {
   orders: { id: "orders", label: "orders" },
-  shop: { id: "basics", label: "your shop" },
   customers: { id: "customers", label: "customers" },
-  categories: { id: "categories", label: "devices" },
-  models: { id: "devices", label: "brands and models" },
-  designs: { id: "designs", label: "designs" },
-  products: { id: "products", label: "materials" },
-  pricing: { id: "pricing", label: "prices" },
   stock: { id: "stock", label: "stock" },
   faq: { id: "faq", label: "FAQ" },
   reviews: { id: "reviews", label: "reviews" },
   discounts: { id: "discounts", label: "discounts" },
   settings: { id: "settings", label: "settings" },
 };
+
+/** My Shop is three levels deep: categories, one category, one collection. */
+const SHOP_LEVELS = [
+  { id: "shop", label: "My Shop" },
+  { id: "collections", label: "collections" },
+  { id: "designs", label: "designs" },
+];
 
 export function TutorialLink() {
   const parts = usePathname().split("/");
@@ -37,7 +38,9 @@ export function TutorialLink() {
   const topic =
     screen === "designs" && parts[3] === "bulk"
       ? { id: "bulk", label: "bulk upload" }
-      : (TOPIC_BY_SCREEN[screen] ?? { id: "overview", label: "overview" });
+      : screen === "shop"
+        ? SHOP_LEVELS[Math.min(parts.filter(Boolean).length - 2, 2)]
+        : (TOPIC_BY_SCREEN[screen] ?? { id: "overview", label: "overview" });
 
   return (
     <Link
