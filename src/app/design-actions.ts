@@ -29,6 +29,8 @@ export type CoverageOption = {
   priceInPaise: number;
   available: boolean;
   reason: string | null;
+  /** laptop part (TOP / INSIDE / BOTTOM); "" for a one-piece skin */
+  portion: string;
 };
 
 export type DeviceCoverages = {
@@ -105,6 +107,7 @@ export async function getCoveragesFor(
         priceInPaise: v.priceInPaise,
         available: !unpriced && !soldOut,
         reason: unpriced ? "N/A" : soldOut ? "Out of stock" : null,
+        portion: v.portion,
       };
     })
     // The order the price lists are written in, which is the order

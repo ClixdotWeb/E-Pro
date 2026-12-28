@@ -7,6 +7,7 @@ import { cartToken } from "@/lib/cart";
 import { calculateTotals } from "@/lib/pricing";
 import { paymentStatus } from "@/lib/payments";
 import { getMoneyRules } from "@/lib/settings";
+import { PORTION_LABEL } from "@/lib/admin/util";
 
 /**
  * Placing an order.
@@ -113,6 +114,7 @@ export async function placeOrder(
                 stock: true,
                 active: true,
                 priceInPaise: true,
+                portion: true,
                 deviceModel: { select: { name: true } },
                 product: {
                   select: {
@@ -235,7 +237,10 @@ export async function placeOrder(
             create: lines.map((l) => ({
               variantId: l.variant.id,
               productTitle: l.variant.product.title,
-              deviceName: l.variant.deviceModel.name,
+              // the part goes on the order, so the cutter knows which
+              deviceName: l.variant.portion
+                ? `${l.variant.deviceModel.name} · ${PORTION_LABEL[l.variant.portion] ?? l.variant.portion}`
+                : l.variant.deviceModel.name,
               sku: l.variant.sku,
               unitInPaise: l.unitInPaise,
               quantity: l.item.quantity,

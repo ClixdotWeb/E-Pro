@@ -77,6 +77,9 @@ export function DesignConfigurator({
   const [modelId, setModelId] = useState("");
   const [chosenDevice, setChosenDevice] = useState<DeviceCoverages | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
+  // Laptop parts are not either/or: a customer can want the lid alone
+  // or all three, so they are ticked rather than chosen.
+  const [parts, setParts] = useState<string[]>([]);
   const [logoCutout, setLogoCutout] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [photoState, setPhoto] = useState(0);
@@ -120,7 +123,16 @@ export function DesignConfigurator({
   const chosen =
     chosenDevice?.options.find((o) => o.variantId === variantId) ?? null;
 
-  const unitInPaise = chosen ? chosen.priceInPaise + design.priceInPaise : null;
+  const multi = !!chosenDevice?.options.some((o) => o.portion);
+  const picked: NonNullable<typeof chosen>[] = multi
+    ? (chosenDevice?.options ?? []).filter((o) => o.available && parts.includes(o.variantId))
+    : chosen
+      ? [chosen]
+      : [];
+
+  const unitInPaise = picked.length
+    ? picked.reduce((sum, o) => sum + o.priceInPaise + design.priceInPaise, 0)
+    : null;
   const totalInPaise = unitInPaise === null ? null : unitInPaise * quantity;
 
   const brandGroups = useMemo(() => {
@@ -139,6 +151,7 @@ export function DesignConfigurator({
     setModelId("");
     setChosenDevice(null);
     setVariantId(null);
+    setParts([]);
     setResult(null);
   }
 
@@ -146,6 +159,7 @@ export function DesignConfigurator({
     setModelId(id);
     setChosenDevice(null);
     setVariantId(null);
+    setParts([]);
     setResult(null);
     if (!id) return;
 
@@ -154,32 +168,40 @@ export function DesignConfigurator({
       setChosenDevice(d);
       // One real choice is not a choice; take it.
       const live = d?.options.filter((o) => o.available) ?? [];
-      if (live.length === 1) setVariantId(live[0].variantId);
+      if (live.length === 1) {
+        setVariantId(live[0].variantId);
+        setParts([live[0].variantId]);
+      }
     });
   }
 
   function add() {
-    if (!chosen) return;
+    if (!picked.length) return;
     setResult(null);
     startAdd(async () => {
-      const r = await addToCart({
-        variantId: chosen.variantId,
-        quantity,
-        designId: design.id,
-        logoCutout: chosenDevice?.logoCutout ? logoCutout : undefined,
-      });
+      // One cart line per part, so each can be changed or removed alone.
+      let r: { ok: boolean; message: string } = { ok: false, message: "" };
+      for (const o of picked) {
+        r = await addToCart({
+          variantId: o.variantId,
+          quantity,
+          designId: design.id,
+          logoCutout: chosenDevice?.logoCutout ? logoCutout : undefined,
+        });
+        if (!r.ok) break;
+      }
       setResult(r);
       if (r.ok) {
         setAdded({
           line: [
             design.name,
             chosenDevice?.deviceName,
-            asksCoverage ? chosen.label : null,
+            asksCoverage ? picked.map((o) => o.label).join(" + ") : null,
             quantity > 1 ? `× ${quantity}` : null,
           ]
             .filter(Boolean)
             .join(" · "),
-          price: formatPaise((chosen.priceInPaise + design.priceInPaise) * quantity),
+          price: formatPaise(unitInPaise! * quantity),
         });
         router.refresh();
       }
@@ -188,13 +210,17 @@ export function DesignConfigurator({
 
   const buyLabel = adding
     ? "Adding…"
-    : chosen?.available
+    : picked.length > 1
+      ? `Add ${picked.length} parts to cart`
+      : picked.length === 1 && picked[0].available
       ? "Add to cart"
       : !brand
         ? "Pick a brand"
         : !chosenDevice
           ? "Pick your model"
-          : asksCoverage
+          : multi
+            ? "Pick one or more parts"
+            : asksCoverage
             ? `Pick a ${chosenDevice.optionLabel.toLowerCase()}`
             : "Not available for this model";
 
@@ -398,20 +424,40 @@ export function DesignConfigurator({
         {chosenDevice && asksCoverage && (
         <Step
           n={3}
-          title={chosenDevice.optionLabel === "Coverage" ? "Coverage option" : "Material"}
+          title={
+            chosenDevice.optionLabel === "Coverage"
+              ? "Coverage option"
+              : multi
+                ? "Parts - pick one or more"
+                : "Material"
+          }
           required
-          value={chosen?.label}
+          value={
+            multi
+              ? picked.length
+                ? `${picked.length} of ${chosenDevice.options.filter((o) => o.available).length} parts`
+                : undefined
+              : chosen?.label
+          }
         >
           <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
             {chosenDevice.options.map((o) => {
-              const selected = o.variantId === variantId;
+              const selected = multi ? parts.includes(o.variantId) : o.variantId === variantId;
 
               return (
                 <button
                   key={o.variantId}
                   type="button"
                   disabled={!o.available}
-                  onClick={() => setVariantId(o.variantId)}
+                  onClick={() =>
+                    multi
+                      ? setParts((p) =>
+                          p.includes(o.variantId)
+                            ? p.filter((x) => x !== o.variantId)
+                            : [...p, o.variantId],
+                        )
+                      : setVariantId(o.variantId)
+                  }
                   aria-pressed={selected}
                   className={`rounded-[var(--r-sm)] border px-4 py-3.5 text-left transition-colors ${
                     selected
@@ -424,7 +470,21 @@ export function DesignConfigurator({
                   }`}
                 >
                   <span className="flex items-start justify-between gap-2">
-                    <span className="text-[13.5px] font-bold leading-tight text-text-hi">
+                    <span className="flex items-start gap-2 text-[13.5px] font-bold leading-tight text-text-hi">
+                      {multi && (
+                        <span
+                          aria-hidden
+                          className={`mt-px grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border ${
+                            selected ? "border-accent bg-accent text-accent-ink" : "border-hairline-strong"
+                          }`}
+                        >
+                          {selected && (
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M20 6 9 17l-5-5" />
+                            </svg>
+                          )}
+                        </span>
+                      )}
                       {o.label}
                     </span>
                     {o.reason && (
@@ -442,6 +502,20 @@ export function DesignConfigurator({
               );
             })}
           </div>
+          {multi && chosenDevice.options.filter((o) => o.available).length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                const all = chosenDevice.options.filter((o) => o.available).map((o) => o.variantId);
+                setParts(parts.length === all.length ? [] : all);
+              }}
+              className="mt-3 text-[13px] font-bold text-accent hover:underline"
+            >
+              {parts.length === chosenDevice.options.filter((o) => o.available).length
+                ? "Clear all"
+                : "Select all parts (full set)"}
+            </button>
+          )}
         </Step>
         )}
 
@@ -511,7 +585,7 @@ export function DesignConfigurator({
 
             <button
               type="button"
-              disabled={!chosen?.available || adding}
+              disabled={!picked.length || adding}
               onClick={add}
               className="inline-flex h-12 min-w-[200px] flex-1 items-center justify-center rounded-full bg-accent px-8 text-[15px] font-bold text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
             >
@@ -571,7 +645,7 @@ export function DesignConfigurator({
             href={whatsappAboutDevice({
               device: chosenDevice?.deviceName ?? (noModels ? categoryLabels[device!] ?? device! : "device"),
               design: design.name,
-              coverage: chosen?.label ?? null,
+              coverage: picked.length ? picked.map((o) => o.label).join(" + ") : null,
               logoCutout: chosenDevice?.logoCutout ? logoCutout : null,
               number: whatsapp,
             })}

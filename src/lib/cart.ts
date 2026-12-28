@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { db } from "./db";
+import { PORTION_LABEL } from "@/lib/admin/util";
 
 /**
  * The cart.
@@ -123,6 +124,7 @@ export async function getCart(): Promise<CartSummary | null> {
               stock: true,
               active: true,
               priceInPaise: true,
+              portion: true,
               deviceModel: { select: { name: true } },
               product: {
                 select: {
@@ -155,7 +157,11 @@ export async function getCart(): Promise<CartSummary | null> {
       variantId: v.id,
       productSlug: v.product.slug,
       productTitle: v.product.title,
-      deviceName: v.deviceModel.name,
+      // A laptop part says which: three lines reading "LOQ 15" are
+      // impossible to tell apart.
+      deviceName: v.portion
+        ? `${v.deviceModel.name} · ${PORTION_LABEL[v.portion] ?? v.portion}`
+        : v.deviceModel.name,
       design: c.designName ?? null,
       logoCutout: typeof c.logoCutout === "boolean" ? c.logoCutout : null,
       imageUrl: c.designImageUrl ?? v.product.images[0]?.url ?? null,
