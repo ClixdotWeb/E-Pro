@@ -68,6 +68,13 @@ export type ShopDevice = {
   otherCollections: { slug: string; name: string }[];
 };
 
+/** The tile photos chosen in My Shop for one category: collection -> url. */
+export async function collectionTiles(device: string): Promise<Map<string, string>> {
+  const prefix = `tile:${device}:`;
+  const rows = await db.setting.findMany({ where: { key: { startsWith: prefix } } });
+  return new Map(rows.map((r) => [r.key.slice(prefix.length), r.value]));
+}
+
 /** Is a collection offered on this device? An empty list means everywhere. */
 export function collectionOn(deviceSlugs: string[], device: string) {
   return deviceSlugs.length === 0 || deviceSlugs.includes(device);
@@ -80,7 +87,7 @@ export async function getShopDevice(device: string): Promise<ShopDevice | null> 
   });
   if (!category || category.slug === UNCATEGORISED) return null;
 
-  const [collections, designs] = await Promise.all([
+  const [collections, designs, tiles] = await Promise.all([
     db.designCategory.findMany({ orderBy: { position: "asc" } }),
     db.design.findMany({
       where: soldFor(device),
@@ -97,6 +104,7 @@ export async function getShopDevice(device: string): Promise<ShopDevice | null> 
         },
       },
     }),
+    collectionTiles(device),
   ]);
 
   const mine = collections.filter((c) => {
@@ -115,7 +123,8 @@ export async function getShopDevice(device: string): Promise<ShopDevice | null> 
       return {
         slug: c.slug,
         name: c.name,
-        coverUrl: pick(shown) ?? pick(inIt) ?? null,
+        // The photo the admin chose for this collection here comes first.
+        coverUrl: tiles.get(c.slug) ?? pick(shown) ?? pick(inIt) ?? null,
         designs: inIt.length,
         hidden: inIt.length - shown.length,
       };

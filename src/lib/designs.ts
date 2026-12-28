@@ -368,7 +368,7 @@ export type DeviceCollection = {
 export async function getCollectionsForDevice(
   device: string,
 ): Promise<DeviceCollection[]> {
-  const [categories, designs] = await Promise.all([
+  const [categories, designs, tiles] = await Promise.all([
     db.designCategory.findMany({ orderBy: { position: "asc" } }),
     db.design.findMany({
       where: {
@@ -388,7 +388,10 @@ export async function getCollectionsForDevice(
         },
       },
     }),
+    db.setting.findMany({ where: { key: { startsWith: `tile:${device}:` } } }),
   ]);
+  // the photo the admin chose for this collection on this category
+  const chosen = new Map(tiles.map((t) => [t.key.slice(`tile:${device}:`.length), t.value]));
 
   return categories
     // A collection with its own device list shows exactly there - the
@@ -414,6 +417,7 @@ export async function getCollectionsForDevice(
         // A real design photographed on this device beats everything:
         // it is the newest picture the shop has of this exact pairing.
         coverUrl:
+          chosen.get(c.slug) ??
           mine.find((d) => d.media.length)?.media[0].url ??
           DEVICE_TILES[`${device}:${c.slug}`] ??
           mine.find((d) => d.imageUrl)?.imageUrl ??

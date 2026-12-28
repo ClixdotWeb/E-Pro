@@ -7,8 +7,10 @@ import {
   deleteCategory,
   shopAddCollection,
   shopRemoveCollection,
+  shopSetCollectionPhoto,
   updateCategoryTile,
 } from "@/app/admin/actions";
+import { uploadFile } from "../upload";
 import type { ShopDevice } from "@/lib/admin/shop";
 import { AddTile, Dialog, Message, PhotoPicker, PhotoTile, bigBtn, inputCls, smallBtn } from "./ShopUi";
 
@@ -97,16 +99,43 @@ export function ShopCollections({ device }: { device: ShopDevice }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [photoFor, setPhotoFor] = useState<{ slug: string; name: string; url: string | null } | null>(null);
   const [result, setResult] = useState<Result>(null);
   const [pending, start] = useTransition();
+
+  function pick(f: File) {
+    setFile(f);
+    setPreview(URL.createObjectURL(f));
+  }
+
+  async function savePhoto(slug: string): Promise<{ ok: boolean; message: string }> {
+    if (!file) return { ok: true, message: "" };
+    const up = await uploadFile(file);
+    if ("error" in up) return { ok: false, message: up.error };
+    return shopSetCollectionPhoto(device.slug, slug, up.url);
+  }
 
   function add(n: string) {
     start(async () => {
       const r = await shopAddCollection(device.slug, n);
-      setResult(r);
+      if (!r.ok || !r.slug) return setResult(r);
+      const ph = await savePhoto(r.slug);
+      if (!ph.ok) return setResult(ph);
+      setOpen(false);
+      router.push(`/admin/shop/${device.slug}/${r.slug}`);
+    });
+  }
+
+  function changePhoto() {
+    if (!photoFor) return;
+    start(async () => {
+      const r = await savePhoto(photoFor.slug);
+      setResult(r.ok ? { ok: true, message: `${photoFor.name} photo changed.` } : r);
       if (r.ok) {
-        setOpen(false);
-        router.push(`/admin/shop/${device.slug}/${r.slug}`);
+        setPhotoFor(null);
+        router.refresh();
       }
     });
   }
@@ -135,30 +164,60 @@ export function ShopCollections({ device }: { device: ShopDevice }) {
                 : `${c.designs} design${c.designs === 1 ? "" : "s"}${c.hidden ? ` · ${c.hidden} hidden` : ""}`
             }
           >
-            {c.designs === 0 && (
+            <div className="flex border-t border-hairline">
               <button
                 type="button"
-                disabled={pending}
-                onClick={() => remove(c.slug, c.name)}
-                className="w-full border-t border-hairline py-2.5 text-[13px] font-bold text-text-mid hover:text-danger"
+                onClick={() => {
+                  setFile(null);
+                  setPreview(null);
+                  setResult(null);
+                  setPhotoFor({ slug: c.slug, name: c.name, url: c.coverUrl });
+                }}
+                className="flex-1 py-2.5 text-[13px] font-bold text-text-mid hover:text-accent"
               >
-                Remove
+                Change photo
               </button>
-            )}
+              {c.designs === 0 && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => remove(c.slug, c.name)}
+                  className="flex-1 border-l border-hairline py-2.5 text-[13px] font-bold text-text-mid hover:text-danger"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
           </PhotoTile>
         ))}
         <AddTile
           label="Add collection"
           onClick={() => {
             setName("");
+            setFile(null);
+            setPreview(null);
             setResult(null);
             setOpen(true);
           }}
         />
       </div>
 
+      {photoFor && (
+        <Dialog title={`${photoFor.name} photo`} onClose={() => setPhotoFor(null)}>
+          <PhotoPicker preview={preview ?? photoFor.url} label="Choose photo" onPick={pick} />
+          <p className="mt-2 text-[12px] text-text-low">Tap the photo to choose a new one.</p>
+          {result && !result.ok && <p className="mt-4 text-[14px] text-danger">{result.message}</p>}
+          <button type="button" disabled={pending || !file} onClick={changePhoto} className={`${bigBtn} mt-6`}>
+            {pending ? "Saving…" : "Save photo"}
+          </button>
+        </Dialog>
+      )}
+
       {open && (
         <Dialog title={`Add a collection to ${device.name}`} onClose={() => setOpen(false)}>
+          <p className="mb-2 text-[14px] font-bold text-text-mid">Photo</p>
+          <PhotoPicker preview={preview} onPick={pick} />
+          <div className="mb-5" />
           {device.otherCollections.length > 0 && (
             <>
               <p className="mb-3 text-[14px] font-bold text-text-mid">Pick one you already have</p>

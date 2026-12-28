@@ -1673,6 +1673,7 @@ export async function shopRemoveCollection(
       // An empty list would mean "everywhere", so it always keeps one.
       await db.designCategory.update({ where: { slug }, data: { deviceSlugs: list.length ? list : [UNCATEGORISED] } });
     }
+    await db.setting.deleteMany({ where: { key: `tile:${device}:${slug}` } });
     revalidateCatalog();
     return { ok: true, message: `${c.name} removed from here.` };
   } catch (e) {
@@ -1821,4 +1822,24 @@ export async function shopRemoveDesign(id: string, device: string): Promise<Acti
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Could not delete it." };
   }
+}
+
+/**
+ * A collection's tile photo on one category's page. Kept per category
+ * - a lens shot of Texture is wrong on the Camera page - in the
+ * settings table under "tile:<category>:<collection>".
+ */
+export async function shopSetCollectionPhoto(
+  device: string,
+  collection: string,
+  photoUrl: string,
+): Promise<ActionResult> {
+  await assertCanWrite();
+  if (!isOwnUpload(photoUrl)) return { ok: false, message: "That photo is not one of this shop's uploads." };
+  if (!(await db.designCategory.findUnique({ where: { slug: collection } })))
+    return { ok: false, message: "That collection is gone." };
+  const key = `tile:${device}:${collection}`;
+  await db.setting.upsert({ where: { key }, create: { key, value: photoUrl }, update: { value: photoUrl } });
+  revalidateCatalog();
+  return { ok: true, message: "Photo saved." };
 }
